@@ -520,24 +520,3 @@ Artist's illustration: ANTARES and Nautile.
 :::::
 
 ::::::
-
-## Other projects {#app-projects}
-
-:::::: {.panel-tabset}
-
-### P-ONE
-
-::::: {.columns}
-::: {.column width="35%"}
-**Pacific Ocean, British Columbia**
-
-- Design: about 1 km³, 70 strings.
-- NEPTUNE infrastructure (Ocean Networks Canada).
-- Prototypes and deployment engineering.
-:::
-::: {.column width="61%"}
-![](../neutrino-telescopes-2026/media/observatories/p-one-configuration.jpg){.slide-media .nostretch style="--media-max-height: 540px;" fig-alt="The proposed P-ONE configuration."}
-:::
-:::::
-
-::::::

@@ -5,7 +5,7 @@ English version of the Russian student lecture `../neutrino-telescopes-ru-2026`,
 and simplified version of `../neutrino-telescopes-2026`. Differences from the Russian lecture:
 
 - the opening slide shows the Nobel Prize news without the correspondence with F. Halzen;
-- TRIDENT, HUNT and NEON are tabs of the main slide "Neutrino telescopes of the world"; the appendix keeps P-ONE;
+- P-ONE, TRIDENT, HUNT and NEON are tabs of the main slide "Neutrino telescopes of the world";
 - the last slide "Who will do it?" has no link to a course catalogue, and its chain names the programme by subject.
 
 ## Structure
@@ -19,7 +19,7 @@ and simplified version of `../neutrino-telescopes-2026`. Differences from the Ru
 | `_03-principles.qmd` | quiz on depth, how to catch a neutrino, Cherenkov light (film with the dipoles of the medium), the photomultiplier (film of the JUNO PMT R12860), tracks and showers (own LightHit films), quiz on upward muons, how the direction is reconstructed (film only), quiz on tracks and showers |
 | `_04-sources.qmd` | cosmic accelerators (film of a black hole tearing a star apart, AGN, GRB), how a jet produces neutrinos (film and the chain, which answers "So what?") |
 | `_05-results.qmd` | the flux from space, the Milky Way, the first sources, KM3-230213A; each tab opens with a one-line conclusion |
-| `_06-future.qmd` | how to see more, telescopes of the world (with TRIDENT, NEON, HUNT), questions, "Where are the sources?" with the answer to "Then what? And where?", people and the telescopes built nearby, the textbook (QFT for Experimentalists and Beyond) |
+| `_06-future.qmd` | how to see more, telescopes of the world (with P-ONE, TRIDENT, NEON, HUNT), questions, "Where are the sources?" with the answer to "Then what? And where?", people and the telescopes built nearby, the textbook (QFT for Experimentalists and Beyond) |
 | `_09-appendix.qmd` | appendix: transparent Universe and opaque Earth, the reconstruction model, the Waxman–Bahcall bound, neutrinos → gamma rays, and the technical slides from the plenary lecture |
 
 Each block starts with a title slide. Formulae are in the appendix; the main part has only $\cos\theta_C=1/(n\beta)$ on "Cherenkov light". Texts are bullet lists.

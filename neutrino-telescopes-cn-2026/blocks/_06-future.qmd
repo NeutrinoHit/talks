@@ -87,6 +87,25 @@ Artist's impression · [Edward Berbee/Nikhef · KM3NeT](https://www.km3net.org/p
 :::
 :::::
 
+### P-ONE
+
+::::: {.columns}
+::: {.column width="35%"}
+**Pacific Ocean, off Vancouver Island**
+
+- Design: about 1 km³, about 70 strings of 1 km.
+- 2.6 km deep, on the NEPTUNE cable observatory of Ocean Networks Canada.
+- 2026: the first line, P-ONE-1, is built and waits for deployment.
+:::
+::: {.column width="61%"}
+![](../neutrino-telescopes-2026/media/observatories/p-one-configuration.jpg){.slide-media .nostretch style="--media-max-height: 540px; --media-bg: #fff;" fig-alt="The proposed P-ONE configuration: seven clusters of ten strings."}
+
+::: {.media-caption}
+[Proposed configuration. K. Holzapfel / P-ONE.](https://www.pacific-neutrino.org/p-one/) · [P-ONE-1 (2026)](https://arxiv.org/abs/2610.27415)
+:::
+:::
+:::::
+
 ### TRIDENT
 
 ::::: {.columns}
