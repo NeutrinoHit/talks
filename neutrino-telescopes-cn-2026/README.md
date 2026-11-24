@@ -49,8 +49,8 @@ There are no speaker notes.
 - `media/films/` holds five posters cut from the English films; three at the moments of the Russian posters:
   `humanity_cube_en.jpg` (humanity-cube web-en, 13.6 s), `icecube_build_en.jpg` (icecube-first-pev web-en v3,
   48.0 s, the 5160 modules) and `gvd_cascades_sky_en.jpg` (milky-way-neutrinos film-en, 50.0 s, the 8 Baikal-GVD
-  cascades, also used as a picture on the slide "Baikal above 200 TeV"); `pmt_juno_en.jpg` is the frame at 1 s of
-  pmt-juno web-en v1 (`dvnanima/pmt_juno/media/pmt_short_v4_en_score_A.mp4`, the same SHA-256).
+  cascades, also used as a picture on the slide "Baikal above 200 TeV"); `pmt_juno_en.jpg` is the frame at 2.5 s of
+  pmt-juno web-en v2 (the 120 s short with chapters, SHA-256 a7800bc0…).
   `cherenkov_dipoles_en.jpg` is the frame at 45 s of cherenkov-radiation film-dipoles-en v1 (the triangle βct, (c/n)t).
 
 ```bash

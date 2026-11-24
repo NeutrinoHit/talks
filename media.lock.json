@@ -208,10 +208,10 @@
   {
    "id": "pmt-juno",
    "variant": "web-en",
-   "version": 1,
-   "url": "/media-neutrino/pmt-juno/web-en-v1.mp4",
-   "sha256": "102357dec2182a14b5c9b1134e0583f0acd35bf00006684120fee61ea18969a6",
-   "bytes": 14817630,
+   "version": 2,
+   "url": "/media-neutrino-2/pmt-juno/web-en-v2.mp4",
+   "sha256": "a7800bc02aa6b5ad0214146d3d581c229f2ee52500b9e52a27f094d6a296b3bd",
+   "bytes": 37288670,
    "status": "published"
   },
   {
