@@ -17,6 +17,8 @@ project:
     - "/neutrino-telescopes-2026/assets/**"
     - "/neutrino-telescopes-ru-2026/media/**"
     - "/neutrino-telescopes-cn-2026/media/**"
+    - "/lighthit-2026/media/**"
+    - "/lighthit-2026/assets/lighthit-talk.css"
     - "!neutrino-telescopes-2026/assets/reconstruction/__pycache__/**"
     - "!neutrino-telescopes-2026/assets/backgrounds/__pycache__/**"
     - "!neutrino-telescopes-2026/assets/global-sky/__pycache__/**"
@@ -35,6 +37,7 @@ project:
     - "neutrino-telescopes-2026/lecture-30min.qmd"
     - "neutrino-telescopes-ru-2026/lecture.qmd"
     - "neutrino-telescopes-cn-2026/lecture.qmd"
+    - "lighthit-2026/talk.qmd"
 
 format:
   revealjs:
