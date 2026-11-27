@@ -2,9 +2,14 @@
 """Figures of the talk "LightHit: fast and accurate light transport".
 
 Inputs (data/):
-  mc-matrix.csv            LightHit / photon MC per event (NTSim report
-                           documentation/docs/img/lighthit, photon-mc-matrix,
-                           VM, 2026-10-21/22)
+  mc-matrix.csv            LightHit / photon MC per event: LightHit e1e6f2c on the
+                           r7 glass tables (VM, 2026-11-27) against the 4-32
+                           photon-MC runs of 2026-10-21/22 on the same Geant4 steps
+                           (LightHit experiments/harness/cases_mcmatrix.py)
+  light-origin.csv         share of the emitted Cherenkov light and of the
+                           photon-MC charge by the origin of the emitting particle,
+                           one Geant4 event per row (LightHit
+                           experiments/light_origin.py, run 900, 2026-11-27)
   wavelength-quadrature.csv  relative error of the attenuated Cherenkov
                            spectrum for 9, 17, 32, 48 wavelength nodes against
                            a dense reference (same source)
@@ -205,7 +210,186 @@ def paths():
     ax.set_xlim(-1.5, 11.5); ax.set_ylim(pts[:, 1].min() - 1.6, 4.4)
     save(fig, "paths.svg")
 
+# --- who emits the light: sketches ---------------------------------------------
+TEAL, PALE = "#8fe3e3", "#a9c4a0"
+
+
+def _cascade(ax, start, angle, length, color, rng, depth=4, lw=2.2, ls="-"):
+    """A schematic branching cascade: each piece splits into two thinner ones."""
+    end = start + length * np.array([np.cos(angle), np.sin(angle)])
+    ax.plot(*np.c_[start, end], color=color, lw=lw, ls=ls, solid_capstyle="round")
+    if depth > 0:
+        for side in (-1, 1):
+            _cascade(ax, end, angle + side * rng.uniform(0.12, 0.35), length * rng.uniform(0.55, 0.75),
+                     color, rng, depth - 1, max(lw * 0.75, 0.8))
+    return end
+
+
+def processes():
+    rng = np.random.default_rng(5)
+    fig, ax = plt.subplots(figsize=(13, 5.6))
+    ax.set_aspect("equal"); ax.axis("off")
+    ax.annotate("", xy=(13.4, 0), xytext=(-0.3, 0),
+                arrowprops=dict(arrowstyle="-|>", color=BLUE, lw=4, mutation_scale=30))
+    ax.text(-0.3, 0.35, "μ", color=BLUE, fontsize=30, fontweight="bold")
+    for x in rng.uniform(0.3, 12.8, 70):                  # soft knock-on electrons
+        a = rng.choice([-1, 1]) * rng.uniform(0.5, 1.3)
+        l = rng.uniform(0.12, 0.45)
+        ax.plot([x, x + l * np.cos(a)], [0, l * np.sin(a)], color=PALE, lw=1.6)
+    ax.text(0.6, -1.0, "δ electrons < 0.1 GeV:\na thin halo", color=PALE, fontsize=19, va="top")
+    _cascade(ax, np.array([3.6, 0.0]), 0.6, 1.0, GREEN, rng, depth=2)
+    ax.text(3.2, 1.9, "δ electron ≥ 0.1 GeV", color=GREEN, fontsize=19)
+    _cascade(ax, np.array([6.4, 0.0]), -0.18, 1.3, GOLD, rng, depth=4)
+    ax.text(6.0, -1.9, "e⁺e⁻ pair", color=GOLD, fontsize=19)
+    g = np.array([9.0, 0.0]); g2 = g + [1.5, 0.45]
+    ax.plot(*np.c_[g, g2], color=RED, lw=2.2, ls=(0, (4, 3)))
+    _cascade(ax, g2, 0.2, 0.9, RED, rng, depth=3)
+    ax.text(8.6, 1.7, "bremsstrahlung γ", color=RED, fontsize=19)
+    h = np.array([11.6, 0.0])
+    for a in (-0.9, -0.5, -0.2):
+        ax.plot(*np.c_[h, h + 0.9 * np.array([np.cos(a), np.sin(a)])], color=VIOLET, lw=2.2)
+    ax.plot(*np.c_[h, h + [0.5, -1.3]], color=VIOLET, lw=2, ls=":")
+    ax.text(10.6, -2.0, "photonuclear", color=VIOLET, fontsize=19)
+    ax.set_xlim(-0.6, 14.0); ax.set_ylim(-2.4, 2.4)
+    save(fig, "process-muon.svg")
+
+    rng = np.random.default_rng(11)
+    fig, ax = plt.subplots(figsize=(13, 6.2))
+    ax.set_aspect("equal"); ax.axis("off")
+    v = np.array([1.6, 0.0])
+    ax.plot([-0.4, v[0]], [0, 0], color=GOLD, lw=3.5)
+    ax.text(-0.4, 0.3, "π⁺", color=GOLD, fontsize=28, fontweight="bold")
+    ax.plot(*v, "o", color=INK, ms=11, zorder=5)
+    for a, l in ((0.0, 5.6), (-0.13, 3.9)):              # charged pions: on to the next interactions
+        e = v + l * np.array([np.cos(a), np.sin(a)])
+        ax.plot(*np.c_[v, e], color=GOLD, lw=3)
+        ax.plot(*e, "o", color=INK, ms=8, zorder=5)
+        for b in (0.12, -0.15):
+            ax.plot(*np.c_[e, e + 1.5 * np.array([np.cos(a + b), np.sin(a + b)])], color=GOLD, lw=2)
+    ax.text(8.8, -0.15, "charged\npions", color=GOLD, fontsize=19, va="center")
+    p0 = v + [0.5, 0.15]                                  # pi0 -> gamma gamma -> EM cascades
+    ax.plot(*np.c_[v, p0], color=GREEN, lw=3)
+    for a in (0.42, 0.22):
+        g = p0 + 1.3 * np.array([np.cos(a), np.sin(a)])
+        ax.plot(*np.c_[p0, g], color=GREEN, lw=2, ls=(0, (4, 3)))
+        _cascade(ax, g, a - 0.12, 1.0, GREEN, rng, depth=3)
+    ax.text(3.2, 2.55, "π⁰ → γγ → e⁺e⁻ cascades", color=GREEN, fontsize=19)
+    et = v + [0.15, 0.4]                                  # eta -> gamma gamma
+    ax.plot(*np.c_[v, et], color=TEAL, lw=3)
+    for a in (1.05, 1.3):
+        g = et + 0.8 * np.array([np.cos(a), np.sin(a)])
+        ax.plot(*np.c_[et, g], color=TEAL, lw=2, ls=(0, (4, 3)))
+        _cascade(ax, g, a - 0.05, 0.6, TEAL, rng, depth=2)
+    ax.text(-0.5, 2.55, "η, other decays", color=TEAL, fontsize=19)
+    ax.plot(*np.c_[v, v + [-0.35, -0.9]], color=RED, lw=4)          # protons
+    ax.text(-0.5, -1.45, "protons", color=RED, fontsize=19)
+    n = [v]                                               # neutrons: wander, are captured
+    for _ in range(5):
+        n.append(n[-1] + rng.normal([0.55, -0.38], 0.2))
+    n = np.array(n)
+    ax.plot(n[:, 0], n[:, 1], color=VIOLET, lw=2.4, ls=":")
+    c = n[-1]
+    ax.plot(*c, marker="*", ms=20, color=VIOLET)
+    g = c + [0.9, -0.35]
+    ax.plot(*np.c_[c, g], color=VIOLET, lw=2, ls=(0, (4, 3)))
+    ax.plot(*np.c_[g, g + [0.35, -0.12]], color=VIOLET, lw=2.4)
+    ax.text(c[0] + 1.5, c[1] - 0.35, "neutron capture γ", color=VIOLET, fontsize=19, va="center")
+    ax.set_xlim(-0.6, 10.6); ax.set_ylim(-3.2, 3.0)
+    save(fig, "process-hadron.svg")
+
+
+# --- who emits the light: shares ----------------------------------------------------
+LILAC, SLATE = "#e3d1ff", "#6c7a86"
+MU_EVENTS = [("muon-100GeV", "μ 100 GeV"), ("muon-1TeV-check", "μ 1 TeV"), ("muon-10TeV", "μ 10 TeV")]
+HAD_EVENTS = [("pion-10GeV", "π⁺ 10 GeV"), ("pion-100GeV", "π⁺ 100 GeV"), ("pion-1TeV", "π⁺ 1 TeV"),
+              ("nue-cc", "νe CC"), ("numu-cc", "νμ CC")]
+E_EVENTS = [("electron-10GeV", "e 10 GeV"), ("electron-100GeV", "e 100 GeV"),
+            ("electron-1TeV", "e 1 TeV"), ("electron-10TeV", "e 10 TeV")]
+MUON_CHAIN = ["muons", "muon decay electrons", "muon: delta electrons", "muon: pair production",
+              "muon: bremsstrahlung", "muon: other EM"]
+ORIGIN_GROUPS = {
+    "muon": ("family", [("muon itself", BLUE, ["primary itself"]),
+                        ("δ electrons < 0.1 GeV", PALE, ["muIoni, delta < 0.1 GeV"]),
+                        ("δ electrons ≥ 0.1 GeV", GREEN, ["muIoni, delta >= 0.1 GeV"]),
+                        ("e⁺e⁻ pairs", GOLD, ["muPairProd"]),
+                        ("bremsstrahlung", RED, ["muBrems"]),
+                        ("photonuclear", VIOLET, ["muonNuclea"])]),
+    "hadron": ("origin", [("π⁰ → γγ", GREEN, ["pi0 -> gamma gamma"]),
+                          ("η, other decays", TEAL, ["eta and other meson decays"]),
+                          ("electron of νe CC", BLUE, ["EM cascade of the primary"]),
+                          ("muon of νμ CC, muons", "#4f8fd0", MUON_CHAIN),
+                          ("charged pions", GOLD, ["charged pions"]),
+                          ("protons", RED, ["protons"]),
+                          ("δ electrons of hadrons", PALE, ["delta electrons of hadrons"]),
+                          ("neutrons", VIOLET, ["neutron capture gamma", "neutron interactions"])]),
+    "electron": ("creator", [("e⁺e⁻ of γ conversion", GOLD, ["conv"]),
+                             ("Compton electrons", GREEN, ["compt"]),
+                             ("δ electrons", BLUE, ["eIoni"]),
+                             ("the primary electron", INK, ["primary"])]),
+}
+
+
+def _origin_table():
+    rows = list(csv.DictReader(open(DATA / "light-origin.csv")))
+    table = {}
+    for r in rows:
+        table.setdefault((r["event"], r["view"]), {})[r["category"]] = (
+            float(r["emitted_share"]), float(r["detected_share"]), float(r["detected_sigma"]))
+    return table
+
+
+def _origin_shares(table, event, kind):
+    view, groups = ORIGIN_GROUPS[kind]
+    cats = dict(table[(event, view)])
+    if kind == "hadron" and event.startswith("pion"):
+        cats["charged pions"] = tuple(a + b for a, b in zip(cats.get("charged pions", (0, 0, 0)),
+                                                             cats.pop("primary itself", (0, 0, 0))))
+    if kind == "hadron" and event == "numu-cc":
+        cats["muons"] = tuple(a + b for a, b in zip(cats.get("muons", (0, 0, 0)),
+                                                     cats.pop("primary itself", (0, 0, 0))))
+    out = []
+    for label, color, keys in groups:
+        e = sum(cats.get(k, (0, 0, 0))[0] for k in keys)
+        d = sum(cats.get(k, (0, 0, 0))[1] for k in keys)
+        out.append((label, color, e, d))
+    rest_e = 1 - sum(o[2] for o in out); rest_d = 1 - sum(o[3] for o in out)
+    out.append(("other", SLATE, max(rest_e, 0), max(rest_d, 0)))
+    return out
+
+
+def origins():
+    table = _origin_table()
+    for kind, events, name in (("muon", MU_EVENTS, "origin-muon.svg"),
+                               ("hadron", HAD_EVENTS, "origin-hadron.svg"),
+                               ("electron", E_EVENTS, "origin-electron.svg")):
+        events = [(e, l) for e, l in events if (e, ORIGIN_GROUPS[kind][0]) in table]
+        fig, ax = plt.subplots(figsize=(11, 1.7 * len(events) + 0.9))
+        ticks, labels = [], []
+        for i, (event, label) in enumerate(events):
+            y0 = -i * 1.35
+            shares = _origin_shares(table, event, kind)
+            for row, (y, which, alpha) in enumerate(((y0, 2, 1.0), (y0 - 0.48, 3, 1.0))):
+                left = 0.0
+                for cat, color, *v in shares:
+                    w = 100 * v[which - 2]
+                    ax.barh(y, w, left=left, height=0.44, color=color, alpha=alpha, lw=0)
+                    if w >= 7:
+                        ax.text(left + w / 2, y, f"{w:.0f}", ha="center", va="center", color="#000000",
+                                fontsize=25, fontweight="bold")
+                    left += w
+            ticks += [y0, y0 - 0.48]; labels += [f"{label}  light", "MC pe"]
+        ax.set_yticks(ticks, labels, fontsize=28)
+        ax.tick_params(axis="y", length=0)
+        ax.set_xlim(0, 100); ax.set_xlabel("share, %", fontsize=26)
+        ax.tick_params(axis="x", labelsize=24)
+        ax.spines["left"].set_visible(False)
+        handles = [plt.Rectangle((0, 0), 1, 1, color=c) for _, c, *_ in _origin_shares(table, events[0][0], kind)]
+        names = [n for n, *_ in _origin_shares(table, events[0][0], kind)]
+        ax.legend(handles, names, frameon=False, fontsize=27, ncol=1, loc="center left",
+                  bbox_to_anchor=(1.01, 0.5), handlelength=1.2)
+        save(fig, name)
+
 
 if __name__ == "__main__":
     OUT.mkdir(exist_ok=True)
-    speed(); agreement(); wavelength(); flash(); scales(); paths()
+    speed(); agreement(); wavelength(); flash(); scales(); paths(); processes(); origins()

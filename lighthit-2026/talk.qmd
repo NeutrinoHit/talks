@@ -478,6 +478,95 @@ $$
 
 ::::
 
+## Who emits the light: muons {#origin-muon}
+
+:::: {.panel-tabset}
+
+### Processes
+
+![](media/process-muon.svg){width="100%" fig-alt="Sketch of a muon track with soft and hard delta electrons, an electron-positron pair shower, a bremsstrahlung shower and a photonuclear interaction"}
+
+- 100 GeV: the muon itself gives 74 % of the light.
+- 1 TeV: muon 49 %, δ electrons 28 %, e⁺e⁻ pairs 17 %, bremsstrahlung 5 %.
+- 10 TeV: e⁺e⁻ pairs 41 %, bremsstrahlung 35 %, photonuclear 12 %, muon 6 %.
+
+### Shares
+
+![](media/origin-muon.svg){width="100%" fig-alt="Share of the emitted light and of the photon-MC charge by process for muons of 100 GeV, 1 TeV and 10 TeV"}
+
+[light: emitted Cherenkov light; MC pe: the charge of one MC run, which depends on where the showers are relative to the OMs.]{.takeaway}
+
+### δ electrons, neutrons
+
+Share of the light emitted by the particle itself, %; MC: one run with its error.
+
+| Event | δ electrons | MC | neutrons | MC |
+|---|---:|---:|---:|---:|
+| μ 100 GeV | 18.0 | 18.6 ± 4.4 | 0.00 | 0 |
+| μ 1 TeV | 15.7 | 15.3 ± 2.0 | 0.02 | 0 |
+| μ 10 TeV | 10.2 | 9.6 ± 0.9 | 0.06 | 0.01 |
+| $\nu_\mu$ CC | 14.9 | 13.3 ± 0.8 | 0.32 | 0.35 ± 0.14 |
+
+- δ electrons: electrons knocked out by ionisation.
+- Neutrons: everything a neutron creates by capture or by an interaction.
+
+::::
+
+## Who emits the light: showers {#origin-shower}
+
+:::: {.panel-tabset}
+
+### Hadronic shower
+
+:::: {.columns}
+
+::::: {.column width="60%"}
+
+![](media/process-hadron.svg){width="100%" fig-alt="Sketch of a hadronic shower: charged pions, pi0 and eta decays into photons with electromagnetic cascades, protons, a neutron captured with a photon"}
+
+:::::
+
+::::: {.column width="40%"}
+
+- π⁺ 10 GeV: charged pions 46 %, π⁰ → γγ 44 %.
+- π⁺ 1 TeV: π⁰ → γγ 80 %, charged pions 9 %.
+- π⁺ 100 GeV: the first interaction makes a 79 GeV η′; η′ and η decays give 64 %.
+- One Geant4 event per energy: hadronic showers differ from event to event.
+
+:::::
+
+::::
+
+### Hadronic shares
+
+![](media/origin-hadron.svg){width="100%" fig-alt="Share of the emitted light and of the photon-MC charge by origin for pi+ of 10 GeV, 100 GeV, 1 TeV, nu_e CC and nu_mu CC"}
+
+[$\nu_e$ CC: e 70 GeV, π⁺ 25 GeV, p 5 GeV. $\nu_\mu$ CC: μ 800 GeV, π⁺ 150 GeV, p 50 GeV.]{.takeaway}
+
+### Electrons
+
+![](media/origin-electron.svg){width="100%" fig-alt="Share of the emitted light and of the photon-MC charge by creating process for electrons of 10 GeV to 10 TeV"}
+
+[At every energy: e⁺e⁻ of γ conversion 70 %, Compton electrons 20 %, δ electrons 9–10 %.]{.takeaway}
+
+### δ electrons, neutrons
+
+Share of the light emitted by the particle itself, %; MC: one run with its error.
+
+| Event | δ electrons | MC | neutrons | MC |
+|---|---:|---:|---:|---:|
+| e 10 GeV | 9.9 | 10.8 ± 4.1 | 0 | 0 |
+| e 1 TeV | 9.5 | 9.8 ± 0.4 | 0.02 | 0 |
+| e 10 TeV | 9.5 | 8.9 ± 0.4 | 0.01 | 0 |
+| π⁺ 10 GeV | 9.9 | 14.9 ± 5.7 | 0.59 | 0 |
+| π⁺ 100 GeV | 9.4 | 8.1 ± 1.3 | 0.32 | 0.68 ± 0.38 |
+| π⁺ 1 TeV | 9.3 | 9.9 ± 0.5 | 0.72 | 0.49 ± 0.12 |
+| $\nu_e$ CC | 9.2 | 14.0 ± 1.8 | 0.31 | 0.41 ± 0.22 |
+
+- Neutron capture γ alone: at most 0.25 % of the light.
+
+::::
+
 ## Colour matters {#wavelength}
 
 :::: {.columns}
@@ -512,7 +601,7 @@ $$
 
 ::::: {.column width="55%"}
 
-![](media/agreement.svg){width="100%" fig-alt="LightHit over photon MC total charge for 14 events, within 0.965 and 1.035"}
+![](media/agreement.svg){width="100%" fig-alt="LightHit over photon MC total charge for 14 events, within 0.977 and 1.043"}
 
 :::::
 
@@ -520,7 +609,7 @@ $$
 
 - Geant4 events: e, π⁺, μ from 10 GeV to 10 TeV, $\nu_e$ CC, $\nu_\mu$ CC.
 - The same Geant4 steps in both; 4–32 MC runs per event.
-- Total charge: LightHit / MC = **0.965–1.035**.
+- Total charge: LightHit / MC = **0.977–1.043**, each event within 3 % or 2σ of the MC.
 - Each scattering order is compared too.
 
 :::::
@@ -537,7 +626,7 @@ $$
 ### Not yet perfect
 
 - 1 TeV muon, OMs at 100–150 m: +10 %. This group carries 0.4 % of the charge.
-- 10 TeV muon: 0.965, only four MC runs.
+- 10 TeV muon: 0.977 ± 0.007; the direct light near the track is 4–6 % low.
 - The pulse shape is not yet certified at the 3 % level.
 
 ::::
@@ -677,7 +766,7 @@ and exercises built on LightHit.
 
 - $Q_d=\langle d\,|\,G\,|\,q\rangle$: what particles emit, what water does, what the OM sees.
 - Orders 0 and 1 directly in physical time, order $\ge2$ from RTE tables computed once.
-- Agrees with photon MC within 3.5 % from 10 GeV to 10 TeV.
+- Agrees with photon MC from 10 GeV to 10 TeV: total charge within 3 % or 2σ.
 - Showers: ×22 at 100 GeV, ×71 at 1 TeV, ≈×190 at 10 TeV against one MC run.
 - Expectation instead of a random sample.
 
