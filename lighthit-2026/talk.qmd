@@ -7,28 +7,10 @@ description: "A 30-minute talk on LightHit: the expected signal of every optical
 
 ## The question every simulation asks {#question}
 
-:::: {.columns}
-
-::::: {.column width="64%"}
-
-<iframe data-src="media/shower-viewer.html" class="lh-viewer" loading="lazy"
+<iframe data-src="media/shower-viewer.html" class="lh-viewer lh-viewer-full" loading="lazy" allowfullscreen
   title="LightHit event viewer: a synthetic shower"></iframe>
 
-:::::
-
-::::: {.column width="36%"}
-
-- A charged particle in water emits Cherenkov light.
-- For **every** optical module (OM) we want the expected number of
-  photoelectrons (pe) in **every** 5 ns bin.
-- Viewer: a synthetic shower in a synthetic Baikal-like array,
-  computed with LightHit.
-
-[Open the viewer](media/shower-viewer.html){target="_blank"}
-
-:::::
-
-::::
+[A synthetic shower in a synthetic Baikal-like array: the expected photoelectrons (pe) of every optical module (OM) in every 5 ns bin, computed with LightHit. [Open the viewer](media/shower-viewer.html){target="_blank"}]{.lh-viewer-note}
 
 ## Photon by photon {#photon-mc}
 
@@ -60,9 +42,9 @@ One run of the NTSim photon Monte Carlo (MC), one CPU thread, Geant4 included:
 
 ### Far OMs
 
-- An isotropic flash, an OM 300 m away (synthetic water, $g=0.9$).
-- 1 % statistics in that OM: $10^4$ hits, i.e. $6\cdot10^{13}$ photons.
-- At $10^7$ photons per second: **70 days for one OM**.
+- An isotropic flash, BaikalWater at 450 nm, an OM 100 m away: $4\cdot10^{-11}$ pe per photon.
+- 1 % statistics in that OM: $10^4$ pe, i.e. $2.5\cdot10^{14}$ photons.
+- At $10^7$ photons per second: **290 days for one OM**.
 
 ::::
 
@@ -304,6 +286,19 @@ $$
 - $A_d$ area, $\eta_d$ efficiency, $a_d$ angular acceptance, $\hat{\mathbf o}_d$ OM axis.
 - $\mathcal K_d$ is $\langle d|G$: it is tabulated once and applied to any source $q$.
 
+### Reciprocity
+
+Source and OM can swap, with the directions reversed:
+
+::: {.lh-formula}
+$$
+\langle d\,|\,G\,|\,q\rangle=\langle\bar q\,|\,G\,|\,\bar d\,\rangle .
+$$
+:::
+
+- $\langle d|G$ is the light of a lamp placed in the OM that shines the way the OM receives.
+- So $\langle d|G$ can be drawn as a map: what the OM sees, from where and when.
+
 ### What is recomputed
 
 | What changes | What is recomputed |
@@ -311,8 +306,29 @@ $$
 | the event | only the sum over its emitters |
 | positions of the OMs | only which table values are read |
 | OM orientation, area, efficiency | only the convolution with the OM |
+| the glass sphere of the OM | the tables |
 | time bins | only the time integration |
 | the water | the tables |
+
+::::
+
+## What an OM sees: $\langle d|G$ {#om-sees}
+
+:::: {.panel-tabset}
+
+### The OM as a lamp
+
+<iframe data-src="media/om-sees-viewer.html" class="lh-viewer lh-viewer-tab" loading="lazy" allowfullscreen
+  title="What an optical module sees: the map of <d|G"></iframe>
+
+[$\langle d|G(\mathbf y,\hat{\mathbf s}_0,t)$: the pe of one photon emitted at $\mathbf y$ in direction $\hat{\mathbf s}_0$; by reciprocity, the light of a lamp in the OM that shines with its acceptance. Flash: averaged over $\hat{\mathbf s}_0$, 532 nm, with time. Track: $\langle d|G|q\rangle$ for 2 m of a $\beta=1$ track. [Open the viewer](media/om-sees-viewer.html){target="_blank"}]{.lh-viewer-note}
+
+### Distance and delay
+
+![](media/om-sees-shells.svg){width="100%" fig-alt="Light seen by one OM from isotropic emitters at 532 nm: per metre of distance by scattering order, and the share of scattered light arriving later than a given delay"}
+
+- Emitters filling the water within 60 m: direct 79 %, once scattered 17.5 %, $\ge2$ 3.6 %.
+- Scattered light: 80–90 % within 5 ns of the direct light, 2–6 % later than 20 ns.
 
 ::::
 
@@ -360,7 +376,8 @@ $$
 - Isotropic flash, BaikalWater 450 nm, OM 30 m away.
 - Charge: 13.30, 7.42 and 2.64 pe.
 - Shares: 57 %, 32 %, 11 %.
-- Orders 0 and 1 are sharp; $\ge2$ is a smooth tail.
+- Orders 0 and 1 are sharp, computed in physical time.
+- $\ge2$ from the tables: resolved to about 5 ns, so 14 % of it falls into the bin before the direct light.
 
 :::::
 
@@ -408,28 +425,57 @@ $$
 - $G$ depends on 12 numbers: two positions, two directions, two times.
 - Shifts in space and time: $12\to8$. Rotations: $8\to5$.
 - Left: distance $r$, two angles to the line, one azimuth, delay $u$.
-- Reciprocity: source and OM can swap,
-
-$$
-\langle d\,|\,G\,|\,q\rangle=\langle\bar q\,|\,G\,|\,\bar d\,\rangle ,
-$$
-
-- Directions are reversed: an OM "emits" the way it receives.
+- Reciprocity: source and OM enter the tables the same way.
 
 ### The chain
 
-For an isotropic flash, the harmonics $a_\ell$ of the light obey
+One wave $e^{i(\mathbf k\cdot\mathbf x-\omega t)}$, polar axis along $\mathbf k$,
+directions in harmonics $Y_{\ell m}(\hat{\mathbf s})$:
 
 $$
-(2\ell+1)D_\ell\,a_\ell+ik\bigl[\ell\,a_{\ell-1}+(\ell+1)\,a_{\ell+1}\bigr]=N\delta_{\ell0},
+(d_0-\mu_s g^\ell)\,h_{\ell m}
++ik\bigl[a_{\ell m}\,h_{\ell-1,m}+a_{\ell+1,m}\,h_{\ell+1,m}\bigr]=q_{\ell m},
 $$
 
 $$
-D_\ell=d_0-\mu_s g^\ell,\qquad d_0=\mu_t-\frac{i\omega}{v_g}.
+d_0=\mu_t-\frac{i\omega}{v_g},\qquad a_{\ell m}=\sqrt{\frac{\ell^2-m^2}{4\ell^2-1}} .
 $$
 
-- Three terms per row: a tridiagonal system, solved in one sweep.
-- Directional sources and OMs: the same chain for each azimuthal block.
+- $-i\omega/v_g$: time; $\mu_s g^\ell$: scattering, one number per $\ell$.
+- $ik\,a_{\ell m}$: flight; $\hat{\mathbf s}\cdot\hat{\mathbf k}$ links $\ell$ only to $\ell\pm1$.
+- Each $m$ is its own chain, $\ell\ge|m|$: tridiagonal, solved in one sweep.
+- The matrix is symmetric: one solve serves the source and the OM (reciprocity).
+
+### Orders in one wave
+
+::: {.lh-formula}
+$$
+G_0:\ \text{the chain with }\mu_s g^\ell\to0,\qquad S:\ \times\,\mu_s g^\ell
+$$
+$$
+\text{order }1=G_0\,S\,G_0,\qquad \text{order}\ge2=G\,S\,G_0\,S\,G_0
+$$
+:::
+
+- The series of kinks becomes three tridiagonal solves per wave.
+- Above degree $L$ the light only flies: that tail of the chain is summed exactly.
+- Isotropic flash: only $m=0$.
+
+### Back to the OM
+
+::: {.lh-flow}
+<div>source<br><span>harmonics $\ell,m$ of the emitter</span></div>
+<div class="lh-arrow">→</div>
+<div>chain<br><span>each $m$, each $k,\omega$</span></div>
+<div class="lh-arrow">→</div>
+<div>OM<br><span>acceptance: $\lambda\le3$</span></div>
+<div class="lh-arrow">→</div>
+<div>tables<br><span>$t_{\ell\lambda m}(r,\omega)$</span></div>
+:::
+
+- The OM acceptance is a cubic in the angle: only rows $\lambda\le3$ of each chain are kept.
+- $\int k^2\,j_J(kr)\,dk$ with spherical Bessel functions $j_J$ turns waves into distance $r$: tables on 220 radii, 3–300 m.
+- An event: sum over its emitters, then the inverse Fourier sum in $\omega$ gives the 5 ns bins.
 
 ### Back to time
 
@@ -444,6 +490,26 @@ $$
 - One table set serves all of Baikal-GVD.
 
 ::::
+
+## One event, step by step {#event-flow}
+
+::: {.lh-flow}
+<div>Geant4<br><span>charged steps, or only their light</span></div>
+<div class="lh-arrow">→</div>
+<div>emitters<br><span>showers, the muon, its secondaries</span></div>
+<div class="lh-arrow">→</div>
+<div>three orders<br><span>0, 1, $\ge2$</span></div>
+<div class="lh-arrow">→</div>
+<div>each OM<br><span>pe in every 5 ns bin</span></div>
+:::
+
+| Emitter | 0: direct | 1: one scattering | $\ge2$ |
+|---|---|---|---|
+| shower | every step | every step, physical time | the tables, along the axis |
+| muon | every step | pieces of the track, precomputed | pieces of the track, precomputed |
+| muon secondaries | every step | 100 m pieces along the muon | the tables |
+
+- All parts are summed on one clock per OM.
 
 ## Real sources: showers and muons {#sources}
 
@@ -462,19 +528,34 @@ $$
   52 % (300 GeV), 51 % (1 TeV), 80 % (3 TeV).
 - For the 1 TeV muon, 94 % of the light comes from tracks shorter than 1 m.
 - The primary muon: a polyline of straight pieces.
-- Secondaries: grouped into packets by their ancestry.
+- Secondaries: grouped into packets by their ancestry; for order 1 the small ones
+  are joined into 100 m pieces along the muon.
 
 ### Events
 
 | Event | Sources |
 |---|---|
-| e, γ, hadron; $\nu_e$ CC, NC | one shower |
+| e, γ, hadron; $\nu_e$ CC, NC at any energy | one shower |
 | muon | the muon with its secondaries |
-| $\nu_\mu$ CC | the muon + the hadronic shower at the vertex |
+| $\nu_\mu$ CC at any energy | the muon + the hadronic shower at the vertex |
 | muon bundle | each muon + showers grouped by vertex |
 | calibration laser | isotropic flash |
 
 - All sources are summed on one clock per OM.
+
+### Events in 3D
+
+<iframe data-src="media/events-viewer.html" class="lh-viewer lh-viewer-tab" loading="lazy" allowfullscreen
+  title="LightHit event viewer: Geant4 events of 1 TeV"></iframe>
+
+[Geant4 events: e, π⁺, μ of 1 TeV and $\nu_\mu$ CC 1 TeV (μ 800 GeV, π⁺ 150 GeV, p 50 GeV); every OM of Baikal-GVD clusters 1–5, every 5 ns bin. [Open the viewer](media/events-viewer.html){target="_blank"}]{.lh-viewer-note}
+
+### $\nu_\tau$ CC 200 TeV
+
+<iframe data-src="media/nutau-viewer.html" class="lh-viewer lh-viewer-tab" loading="lazy" allowfullscreen
+  title="LightHit event viewer: nu_tau CC 200 TeV"></iframe>
+
+[$\nu_\tau$ CC, $E_\nu$ = 200 TeV, $y$ = 0.24: generated by nupropagator, the hadronic vertex hadronized by Pythia 8; the τ of 151 TeV decays in Pythia 8 after 27.3 m. 39 million Geant4 steps go straight to LightHit, none stored. 16 threads: Geant4 170 s, LightHit 35 min. [Open the viewer](media/nutau-viewer.html){target="_blank"}]{.lh-viewer-note}
 
 ::::
 
@@ -505,7 +586,7 @@ Share of the light emitted by the particle itself, %; MC: one run with its error
 | μ 100 GeV | 18.0 | 18.6 ± 4.4 | 0.00 | 0 |
 | μ 1 TeV | 15.7 | 15.3 ± 2.0 | 0.02 | 0 |
 | μ 10 TeV | 10.2 | 9.6 ± 0.9 | 0.06 | 0.01 |
-| $\nu_\mu$ CC | 14.9 | 13.3 ± 0.8 | 0.32 | 0.35 ± 0.14 |
+| $\nu_\mu$ CC 1 TeV | 14.9 | 13.3 ± 0.8 | 0.32 | 0.35 ± 0.14 |
 
 - δ electrons: electrons knocked out by ionisation.
 - Neutrons: everything a neutron creates by capture or by an interaction.
@@ -539,9 +620,9 @@ Share of the light emitted by the particle itself, %; MC: one run with its error
 
 ### Hadronic shares
 
-![](media/origin-hadron.svg){width="100%" fig-alt="Share of the emitted light and of the photon-MC charge by origin for pi+ of 10 GeV, 100 GeV, 1 TeV, nu_e CC and nu_mu CC"}
+![](media/origin-hadron.svg){width="100%" fig-alt="Share of the emitted light and of the photon-MC charge by origin for pi+ of 10 GeV, 100 GeV, 1 TeV, nu_e CC 100 GeV and nu_mu CC 1 TeV"}
 
-[$\nu_e$ CC: e 70 GeV, π⁺ 25 GeV, p 5 GeV. $\nu_\mu$ CC: μ 800 GeV, π⁺ 150 GeV, p 50 GeV.]{.takeaway}
+[$\nu_e$ CC 100 GeV: e 70 GeV, π⁺ 25 GeV, p 5 GeV. $\nu_\mu$ CC 1 TeV: μ 800 GeV, π⁺ 150 GeV, p 50 GeV.]{.takeaway}
 
 ### Electrons
 
@@ -561,11 +642,18 @@ Share of the light emitted by the particle itself, %; MC: one run with its error
 | π⁺ 10 GeV | 9.9 | 14.9 ± 5.7 | 0.59 | 0 |
 | π⁺ 100 GeV | 9.4 | 8.1 ± 1.3 | 0.32 | 0.68 ± 0.38 |
 | π⁺ 1 TeV | 9.3 | 9.9 ± 0.5 | 0.72 | 0.49 ± 0.12 |
-| $\nu_e$ CC | 9.2 | 14.0 ± 1.8 | 0.31 | 0.41 ± 0.22 |
+| $\nu_e$ CC 100 GeV | 9.2 | 14.0 ± 1.8 | 0.31 | 0.41 ± 0.22 |
 
 - Neutron capture γ alone: at most 0.25 % of the light.
 
 ::::
+
+## Who emits the light: in 3D {#origin-3d}
+
+<iframe data-src="media/light-origin-viewer.html" class="lh-viewer lh-viewer-full" loading="lazy" allowfullscreen
+  title="Who emits the light: Geant4 events in 3D"></iframe>
+
+[One Geant4 event per particle and energy. Points: where the light is emitted, coloured by who emits it. OMs: photoelectrons of one photon-MC run from the ticked particles. [Open the viewer](media/light-origin-viewer.html){target="_blank"}]{.lh-viewer-note}
 
 ## Colour matters {#wavelength}
 
@@ -607,7 +695,7 @@ Share of the light emitted by the particle itself, %; MC: one run with its error
 
 ::::: {.column width="45%"}
 
-- Geant4 events: e, π⁺, μ from 10 GeV to 10 TeV, $\nu_e$ CC, $\nu_\mu$ CC.
+- Geant4 events: e, π⁺, μ from 10 GeV to 10 TeV, $\nu_e$ CC 100 GeV, $\nu_\mu$ CC 1 TeV.
 - The same Geant4 steps in both; 4–32 MC runs per event.
 - Total charge: LightHit / MC = **0.977–1.043**, each event within 3 % or 2σ of the MC.
 - Each scattering order is compared too.
@@ -621,12 +709,12 @@ Share of the light emitted by the particle itself, %; MC: one run with its error
 - A directed photon, three distances, four angular sectors, orders 0, 1, $\ge2$:
   27 comparisons with an independent MC, all pass the 3 % criterion fixed in advance.
 - Analytic limit $k=0$, every scattering order: agreement to $5\cdot10^{-16}$.
-- Reciprocity checked by MC: $1.004\pm0.004$.
+- Reciprocity checked by MC, two runs: $1.004\pm0.004$ and $0.993\pm0.004$.
 
 ### Not yet perfect
 
-- 1 TeV muon, OMs at 100–150 m: +10 %. This group carries 0.4 % of the charge.
-- 10 TeV muon: 0.977 ± 0.007; the direct light near the track is 4–6 % low.
+- 1 TeV muon, OMs at 100–150 m: +9 %. This group carries 0.4 % of the charge.
+- 10 TeV muon: total 0.977 ± 0.007; direct light 0.952 ± 0.011, order $\ge2$ 1.076 ± 0.005.
 - The pulse shape is not yet certified at the 3 % level.
 
 ::::
@@ -669,20 +757,21 @@ One CPU thread (Intel Xeon Gold 5218). LightHit without Geant4, MC with it:
 | π⁺ 10 GeV | 19 s | 76 s | 4.1 |
 | π⁺ 100 GeV | 106 s | 799 s | 7.5 |
 | π⁺ 1 TeV | 505 s | 6504 s | 13 |
-| $\nu_e$ CC | 71 s | 785 s | 11 |
+| $\nu_e$ CC 100 GeV | 71 s | 785 s | 11 |
 
 ### Muons
 
-One CPU thread, as for showers:
+One CPU thread, as for showers; LightHit: the mean of 4 runs (2 at 10 TeV):
 
 | Event | LightHit | One MC run | Ratio |
 |---|---:|---:|---:|
-| μ 100 GeV | 180 s | 808 s | 4.5 |
-| μ 1 TeV | 460 s | 3586 s | 7.8 |
-| μ 10 TeV | 4722 s | 5857 s, 1 photon in 10 | > 1.2 |
-| $\nu_\mu$ CC | 701 s | 2612 s | 3.7 |
+| μ 100 GeV | 163 s | 808 s | 5.0 |
+| μ 1 TeV | 453 s | 3586 s | 7.9 |
+| μ 10 TeV | 4370 s | 5857 s, 1 photon in 10 | > 1.3 |
+| $\nu_\mu$ CC 1 TeV | 660 s | 2612 s | 4.0 |
 
-- Most of the muon time is the light of its secondary particles, summed in many small portions.
+- Order 1 of the small secondaries in 100 m pieces along the muon:
+  1.0–1.1 times faster on one thread, 1.1–1.3 times on 16 threads.
 
 ### Extrapolation
 
@@ -695,9 +784,10 @@ One CPU thread, as for showers:
 
 ### Laser
 
-- Calibration flash at 532 nm, all of Baikal-GVD (935 OMs).
-- **0.11 s** per flash with ready tables.
-- The table at a new wavelength: about a minute, once.
+<iframe data-src="media/laser-viewer.html" class="lh-viewer lh-viewer-tab" loading="lazy" allowfullscreen
+  title="LightHit event viewer: calibration laser flash at 532 nm"></iframe>
+
+[Calibration flash, $10^{15}$ photons at 532 nm, clusters 1–5. With ready tables: 0.3 s per flash on one thread. [Open the viewer](media/laser-viewer.html){target="_blank"}]{.lh-viewer-note}
 
 ::::
 
@@ -713,11 +803,11 @@ lighthit-selftest
 ```
 
 - Python ≥ 3.11, NumPy, SciPy, Numba.
-- Tables for Baikal water and the OM come as a data bundle.
+- Tables for Baikal water and the OM: an internal data bundle of Baikal-GVD.
 
 ### In NTSim
 
-One module replaces photon generation, propagation and ray tracing:
+In a development branch of NTSim, one module replaces photon generation, propagation and ray tracing:
 
 ```python
 ntsim.modules.ParticlePropagator(cascade_bounds_e=(0, 0)),
@@ -736,7 +826,7 @@ ntsim.bgvd.BGVDElectronics() << 'daq',
 | `components_pe` | the same, split into orders 0, 1, $\ge2$ |
 | `active` | OMs above threshold |
 
-- An HTML event viewer is written for every event.
+- An HTML event viewer can be written for any event.
 
 ::::
 
@@ -765,10 +855,13 @@ and exercises built on LightHit.
 ## Summary {#summary}
 
 - $Q_d=\langle d\,|\,G\,|\,q\rangle$: what particles emit, what water does, what the OM sees.
-- Orders 0 and 1 directly in physical time, order $\ge2$ from RTE tables computed once.
+- Showers and muon secondaries: orders 0 and 1 directly in physical time; order $\ge2$ from RTE tables computed once.
 - Agrees with photon MC from 10 GeV to 10 TeV: total charge within 3 % or 2σ.
 - Showers: ×22 at 100 GeV, ×71 at 1 TeV, ≈×190 at 10 TeV against one MC run.
 - Expectation instead of a random sample.
+
+**Next:** the pulse shape certified at 3 %; the light of a 1 TeV shower in under a minute;
+events of 200 TeV on machines with 16–32 GB; the calibration laser against Baikal data.
 
 ::: {.lh-links}
 - Code: [github.com/NeutrinoHit/LightHit](https://github.com/NeutrinoHit/LightHit) ·

@@ -2,10 +2,14 @@
 """Figures of the talk "LightHit: fast and accurate light transport".
 
 Inputs (data/):
-  mc-matrix.csv            LightHit / photon MC per event: LightHit e1e6f2c on the
+  mc-matrix.csv            LightHit / photon MC per event: LightHit e1e6f2c (muon
+                           events: 651ab52, muon secondaries in 100 m pieces) on the
                            r7 glass tables (VM, 2026-11-27) against the 4-32
                            photon-MC runs of 2026-10-21/22 on the same Geant4 steps
                            (LightHit experiments/harness/cases_mcmatrix.py)
+  om-sees-shells.csv       the flash map of compute_om_sees.py (OM looking down,
+                           532 nm, r7 tables) summed over spherical shells and
+                           5 ns of delay (viewers/build_viewers.py shells)
   light-origin.csv         share of the emitted Cherenkov light and of the
                            photon-MC charge by the origin of the emitting particle,
                            one Geant4 event per row (LightHit
@@ -108,7 +112,7 @@ def speed():
 def agreement():
     with open(DATA / "mc-matrix.csv") as f:
         rows = list(csv.DictReader(f))
-    names = [r["event"].replace(", 80 m outside", ", outside").replace("nu_e", "νe").replace("nu_mu", "νμ").replace("pi+", "π⁺")
+    names = [r["event"].replace(", 80 m outside", ", outside").replace("nu_e CC", "νe CC 100 GeV").replace("nu_mu CC", "νμ CC 1 TeV").replace("pi+", "π⁺")
              .replace("mu ", "μ ") for r in rows]
     tot = np.array([float(r["ratio_total"]) for r in rows])
     sig = np.array([float(r["sigma_total"]) for r in rows])
@@ -302,7 +306,7 @@ def processes():
 LILAC, SLATE = "#e3d1ff", "#6c7a86"
 MU_EVENTS = [("muon-100GeV", "μ 100 GeV"), ("muon-1TeV-check", "μ 1 TeV"), ("muon-10TeV", "μ 10 TeV")]
 HAD_EVENTS = [("pion-10GeV", "π⁺ 10 GeV"), ("pion-100GeV", "π⁺ 100 GeV"), ("pion-1TeV", "π⁺ 1 TeV"),
-              ("nue-cc", "νe CC"), ("numu-cc", "νμ CC")]
+              ("nue-cc", "νe CC 100 GeV"), ("numu-cc", "νμ CC 1 TeV")]
 E_EVENTS = [("electron-10GeV", "e 10 GeV"), ("electron-100GeV", "e 100 GeV"),
             ("electron-1TeV", "e 1 TeV"), ("electron-10TeV", "e 10 TeV")]
 MUON_CHAIN = ["muons", "muon decay electrons", "muon: delta electrons", "muon: pair production",
@@ -390,6 +394,45 @@ def origins():
         save(fig, name)
 
 
+# --- what an OM sees: distance and delay -------------------------------------------------
+def om_sees_shells():
+    rows = np.loadtxt(DATA / "om-sees-shells.csv", delimiter=",", skiprows=2)
+    r0, r1, u0, u1 = rows[:, 0], rows[:, 1], rows[:, 2], rows[:, 3]
+    pe = rows[:, 4:]
+    r_edges, u_edges = np.unique(np.r_[r0, r1]), np.unique(np.r_[u0, u1])
+    nr, nu = len(r_edges) - 1, len(u_edges) - 1
+    grid = pe.reshape(nr, nu, 3)
+    fig, (left, right) = plt.subplots(1, 2, figsize=(17, 6.4), gridspec_kw={"width_ratios": [1, 1.15]})
+    centres = 0.5 * (r_edges[1:] + r_edges[:-1])
+    for k, (label, color) in enumerate((("direct", BLUE), ("once scattered", GOLD), ("≥2", VIOLET))):
+        left.plot(centres, grid[:, :, k].sum(axis=1), color=color, lw=4, label=label)
+    left.set_yscale("log")
+    left.set_xlim(0, 60)
+    left.set_xlabel("distance to the OM, m", fontsize=26)
+    left.set_ylabel("pe per m", fontsize=26)
+    left.tick_params(labelsize=22)
+    left.legend(frameon=False, fontsize=24, loc="lower center", bbox_to_anchor=(0.5, 1.0), ncol=3,
+                handlelength=1.2, columnspacing=1.0)
+    scattered = grid[:, :, 1] + grid[:, :, 2]
+    for r_mid, color in ((10.5, GREEN), (31.5, GOLD), (49.5, RED)):
+        i = int(np.argmin(np.abs(centres - r_mid)))
+        later = scattered[i, ::-1].cumsum()[::-1] / scattered[i].sum()
+        u, share = u_edges[1:-1], later[1:]
+        keep = share > 0
+        right.plot(u[keep], share[keep], color=color, lw=4,
+                   label=f"{r_edges[i]:.0f}–{r_edges[i + 1]:.0f} m")
+    right.set_yscale("log")
+    right.set_xlim(0, 30); right.set_ylim(5e-3, 0.3)
+    right.set_xlabel("delay after direct light, ns", fontsize=26)
+    right.set_ylabel("scattered light arriving later", fontsize=26)
+    right.tick_params(labelsize=22)
+    right.legend(frameon=False, fontsize=24, loc="lower left")
+    fig.tight_layout()
+    save(fig, "om-sees-shells.svg")
+    total = grid.sum(axis=(0, 1)) * np.diff(r_edges)[0]
+    print("om-sees shells: pe per photon per m^3 by order", np.round(total, 4))
+
+
 if __name__ == "__main__":
     OUT.mkdir(exist_ok=True)
-    speed(); agreement(); wavelength(); flash(); scales(); paths(); processes(); origins()
+    speed(); agreement(); wavelength(); flash(); scales(); paths(); processes(); origins(); om_sees_shells()

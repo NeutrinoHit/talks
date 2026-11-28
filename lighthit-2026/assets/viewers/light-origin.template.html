@@ -1,0 +1,1088 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LightHit · who emits the light</title>
+<link rel="icon" href="data:,">
+<style>
+:root{color-scheme:dark;--bg:#03070d;--panel:#0a1420;--panel2:#0e1b2a;--line:#1c2d40;--text:#dbe7f3;--muted:#8ea5bc;--accent:#5cc6ff;--gold:#f5c875}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--text);font:15px/1.4 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;overflow:hidden}
+#app{height:100vh;display:grid;grid-template-rows:54px minmax(0,1fr)}
+.topbar{display:flex;align-items:center;gap:14px;padding:0 12px;border-bottom:1px solid var(--line);background:linear-gradient(#08121d,#060d16);min-width:0;overflow:hidden}
+.brand{display:flex;align-items:center;gap:9px;white-space:nowrap;flex:none}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--accent);box-shadow:0 0 14px var(--accent)}
+.tag{color:#7f9ab4;font-size:14px;letter-spacing:.12em;text-transform:uppercase}
+.picker{display:flex;align-items:center;gap:5px;min-width:150px;flex:0 1 300px}
+.picker select{min-width:0;flex:1}
+.toggles{display:flex;gap:14px;white-space:nowrap;flex:none}
+.toggles label{display:flex;align-items:center;gap:6px;cursor:pointer}
+input[type=checkbox]{accent-color:var(--accent);width:17px;height:17px;margin:0;flex:none}
+.spacer{flex:1}
+select,button{color:var(--text);background:#0f2132;border:1px solid #23405a;border-radius:6px;padding:5px 10px;font:inherit}
+select{padding:5px 8px}
+button{cursor:pointer;white-space:nowrap}
+button:hover{border-color:#3d6788;background:#14293d}
+.ghost{background:transparent}
+.icon{width:36px;height:34px;padding:0;font-size:17px;flex:none}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 330px;min-height:0;position:relative}
+body.side-hidden .layout{grid-template-columns:minmax(0,1fr)}
+body.side-hidden .side{display:none}
+.stage{position:relative;min-height:0;min-width:0;overflow:hidden;background:#010306;cursor:grab;touch-action:none;user-select:none}
+.stage.dragging{cursor:grabbing}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#hud{pointer-events:none}
+.stage-title{position:absolute;left:14px;top:11px;pointer-events:none;max-width:calc(100% - 130px)}
+#ev-label{font-size:19px;font-weight:600;text-shadow:0 0 3px #000,0 1px 6px #000}
+#mini-legend div{display:flex;align-items:baseline}
+#mini-legend{display:none;margin-top:6px;font-size:15px;line-height:1.5;text-shadow:0 1px 4px #000}
+body.side-hidden #mini-legend{display:block}
+.sw{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:7px;vertical-align:-1px;flex:none}
+.view-buttons{position:absolute;top:10px;right:10px;display:flex;flex-direction:column;gap:4px;opacity:.6;transition:opacity .2s}
+.stage:hover .view-buttons{opacity:1}
+.view-buttons button{background:#07111ccc;font-size:14px;padding:4px 10px;text-align:left}
+.view-buttons .sep{height:6px}
+#tooltip{position:absolute;pointer-events:none;background:#07111cf2;border:1px solid #2a4560;border-radius:7px;padding:8px 11px;font-size:14px;line-height:1.4;min-width:210px;z-index:4;white-space:nowrap}
+#tooltip b{font-size:15px}
+#tooltip .tt-row{display:grid;grid-template-columns:auto 1fr auto auto;gap:0 8px;align-items:center}
+#tooltip .tt-row.off{color:#61778e}
+#tooltip .tt-head{color:var(--muted)}
+#tooltip .num{text-align:right;font-variant-numeric:tabular-nums}
+#message{position:absolute;inset:0;display:grid;place-items:center;color:var(--muted);font-size:16px;padding:20px;text-align:center;pointer-events:none}
+#message[hidden]{display:none}
+.side{border-left:1px solid var(--line);background:var(--panel);overflow-y:auto;overflow-x:hidden;min-height:0;padding:12px 14px 22px}
+.side h3{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:16px 0 6px;font-size:14px;letter-spacing:.1em;text-transform:uppercase;color:#7f9ab4;font-weight:600}
+.side h3 span{display:flex;gap:5px}
+.side h3 button{font-size:14px;padding:2px 9px;letter-spacing:0;text-transform:none;font-weight:400}
+#side-title{font-size:19px;font-weight:600;line-height:1.25}
+#side-sub{color:var(--muted);font-size:14px}
+.cols{display:grid;grid-template-columns:1fr 56px 62px;font-size:14px;color:var(--muted);text-align:right;padding-bottom:2px}
+.cat{display:grid;grid-template-columns:25px 1fr 56px 62px;align-items:center;padding:6px 0 7px;border-top:1px solid #13212f;cursor:pointer;user-select:none}
+.cat .name{font-size:15px;line-height:1.25;display:flex;align-items:baseline;min-width:0}
+.cat .v{text-align:right;font-variant-numeric:tabular-nums;font-size:15px}
+.cat .bars{grid-column:2/5;display:grid;gap:3px;margin-top:5px}
+.bar{height:5px;border-radius:3px;background:#122234;overflow:hidden}
+.bar i{display:block;height:100%;border-radius:3px;min-width:1px}
+.bar.det i{opacity:.5}
+.cat.off .name,.cat.off .v{color:#5c7188}
+.cat.off .bars{opacity:.3}
+.key{color:var(--muted);font-size:14px;margin:6px 0 0}
+dl{display:grid;grid-template-columns:1fr auto;gap:3px 10px;margin:6px 0}
+dt{color:var(--muted)}
+dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}
+.range{display:grid;grid-template-columns:1fr auto;gap:2px 8px;margin:8px 0;color:var(--muted)}
+.range input{grid-column:1/3;width:100%;accent-color:var(--accent);margin:2px 0}
+.range output{color:var(--text);font-variant-numeric:tabular-nums}
+.field{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:8px;margin:8px 0;color:var(--muted)}
+.field select{min-width:0}
+#notes{color:var(--text);margin:4px 0;white-space:pre-line}
+.hint{color:var(--muted);font-size:14px;margin:12px 0 0;line-height:1.45}
+@media (max-width:1100px){.tag{display:none}}
+@media (max-width:860px){.brand strong{display:none}.topbar{gap:10px}.toggles{gap:10px}}
+@media (max-width:700px){
+  .layout{grid-template-columns:minmax(0,1fr)}
+  .side{position:absolute;right:0;top:0;bottom:0;width:min(330px,92vw);z-index:6;box-shadow:-12px 0 30px #000a}
+  .toggles label span{display:none}
+  .brand{display:none}
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="topbar">
+    <div class="brand"><span class="dot"></span><strong>LIGHTHIT</strong><span class="tag" id="title-tag"></span></div>
+    <div class="picker">
+      <button id="prev" class="ghost icon" title="Previous event">‹</button>
+      <select id="event" aria-label="Event"></select>
+      <button id="next" class="ghost icon" title="Next event">›</button>
+    </div>
+    <div class="toggles">
+      <label title="Emitting points (E)"><input type="checkbox" id="show-emit" checked><span>Emitters</span></label>
+      <label title="Optical modules (O)"><input type="checkbox" id="show-oms" checked><span>OMs</span></label>
+      <label title="Primary track or axis (T)"><input type="checkbox" id="show-track" checked><span>Track</span></label>
+    </div>
+    <div class="spacer"></div>
+    <button id="fullscreen" class="ghost icon" title="Full screen (F)">⤢</button>
+    <button id="toggle-side" class="ghost icon" title="Side panel (S)">☰</button>
+  </header>
+  <main class="layout">
+    <section id="stage" class="stage">
+      <canvas id="gl"></canvas>
+      <canvas id="hud"></canvas>
+      <div class="stage-title"><div id="ev-label"></div><div id="mini-legend"></div></div>
+      <div class="view-buttons" aria-label="Camera">
+        <button data-view="emit" title="Frame the emitting points (R)">Emitters</button>
+        <button data-view="oms" title="Frame the emitting points and the OMs with light (L)">Lit OMs</button>
+        <div class="sep"></div>
+        <button data-view="side" title="Side view, perpendicular to the primary axis (1)">Side</button>
+        <button data-view="along" title="Look along the primary axis (2)">Along</button>
+        <button data-view="top" title="Top view (3)">Top</button>
+      </div>
+      <div id="tooltip" hidden></div>
+      <div id="message" hidden></div>
+    </section>
+    <aside class="side" id="side">
+      <div id="side-title"></div>
+      <div id="side-sub"></div>
+      <h3>Emitting particle <span><button id="all">All</button><button id="none">None</button></span></h3>
+      <div class="cols"><span></span><span>emitted</span><span>detected</span></div>
+      <div id="cats"></div>
+      <p class="key">Bars: emitted light (upper), photoelectrons in the photon MC (lower). Values in %.</p>
+      <h3>Ticked categories</h3>
+      <dl id="totals"></dl>
+      <h3>Display</h3>
+      <label class="range">Brightness <output id="gain-v"></output><input id="gain" type="range" min="-1.5" max="1.5" step="0.05" value="0"></label>
+      <label class="field">Scale <select id="mapping"><option value="sqrt">Square root of light</option><option value="log">Logarithmic, 4 decades</option><option value="lin">Linear</option></select></label>
+      <label class="range">Glow <output id="glow-v"></output><input id="glow" type="range" min="0" max="3" step="0.05" value="1.2"></label>
+      <label class="range">Point size <output id="psize-v"></output><input id="psize" type="range" min="0.3" max="4" step="0.05" value="1"></label>
+      <label class="range">OM size <output id="osize-v"></output><input id="osize" type="range" min="0.4" max="2.5" step="0.05" value="1"></label>
+      <h3>Notes</h3>
+      <p id="notes"></p>
+      <p class="hint">Drag: rotate. Shift-drag or right-drag: pan. Wheel or pinch: zoom to the pointer. Double-click: reset. Shift-click a category: show only that one.</p>
+    </aside>
+  </main>
+</div>
+<script id="data" type="application/json">/*DATA*/</script>
+<script>
+"use strict";
+(() => {
+const $ = id => document.getElementById(id);
+const stage = $("stage"), canvas = $("gl"), hud = $("hud"), hctx = hud.getContext("2d");
+const MAXC = 12, BG = [1 / 255, 3 / 255, 6 / 255];
+const GROUPS = [["muons", "Muons"], ["electrons", "Electrons"], ["pions", "Pions"]];
+
+function message(text) { const m = $("message"); m.textContent = text || ""; m.hidden = !text; }
+
+// ---------- data ----------
+let DATA = null;
+try {
+  const txt = $("data").textContent.trim();
+  if (!txt || txt.startsWith("/*")) throw Error("No event data is embedded in this page.");
+  DATA = JSON.parse(txt);
+  if (!DATA || !Array.isArray(DATA.events) || !DATA.events.length) throw Error("The data contain no events.");
+} catch (e) { message(e.message); DATA = null; }
+
+// ---------- small helpers ----------
+const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+const mul = (a, s) => [a[0] * s, a[1] * s, a[2] * s];
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const norm = a => { const l = Math.hypot(a[0], a[1], a[2]); return l > 0 ? mul(a, 1 / l) : [0, 0, 0]; };
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+function hexColor(h) {
+  let s = String(h || "#9aa7b5").trim().replace("#", "");
+  if (s.length === 3) s = s.split("").map(ch => ch + ch).join("");
+  const v = parseInt(s.slice(0, 6), 16);
+  return isFinite(v) ? [(v >> 16 & 255) / 255, (v >> 8 & 255) / 255, (v & 255) / 255] : [0.6, 0.65, 0.7];
+}
+function pct(v) {
+  const p = v * 100;
+  if (!isFinite(p)) return "–";
+  if (p >= 1) return p.toFixed(1);
+  if (p >= 0.1) return p.toFixed(2);
+  if (p > 0) return "<0.1";
+  return "0";
+}
+function fmtPe(v) {
+  if (v >= 100) return Math.round(v).toLocaleString("en-US");
+  if (v >= 10) return v.toFixed(0);
+  if (v > 0) return v.toFixed(1);
+  return "0";
+}
+function fmtLen(m) {
+  const a = Math.abs(m);
+  if (a >= 100) return m.toFixed(0) + " m";
+  if (a >= 1) return m.toFixed(1) + " m";
+  if (a >= 0.01) return (m * 100).toFixed(1) + " cm";
+  return (m * 1000).toFixed(1) + " mm";
+}
+function fmtScale(L) {
+  const v = x => String(Number(x.toPrecision(3)));
+  if (L >= 1000) return v(L / 1000) + " km";
+  if (L >= 1) return v(L) + " m";
+  if (L >= 0.01) return v(L * 100) + " cm";
+  return v(L * 1000) + " mm";
+}
+function niceLen(x) {
+  const k = Math.pow(10, Math.floor(Math.log10(x))), m = x / k;
+  return (m < 1.5 ? 1 : m < 3.5 ? 2 : m < 7.5 ? 5 : 10) * k;
+}
+function quantile(sorted, q) {
+  if (!sorted.length) return NaN;
+  return sorted[Math.min(sorted.length - 1, Math.max(0, Math.floor(q * (sorted.length - 1))))];
+}
+function escapeHtml(s) { return String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
+
+function estimateVoxel(pos, n, diag) {
+  const stride = Math.max(1, Math.floor(n / 100000));
+  let best = Infinity;
+  for (let a = 0; a < 3; a++) {
+    const m = Math.ceil(n / stride), v = new Float64Array(m);
+    for (let i = 0, j = 0; i < n; i += stride, j++) v[j] = pos[3 * i + a];
+    v.sort();
+    const d = [];
+    for (let i = 1; i < m; i++) { const g = v[i] - v[i - 1]; if (g > diag * 1e-6) d.push(g); }
+    if (d.length) { d.sort((x, y) => x - y); best = Math.min(best, quantile(d, 0.1)); }
+  }
+  if (!isFinite(best)) best = diag / 200;
+  return clamp(best, diag * 1e-5 + 1e-5, diag * 0.05 + 1e-4);
+}
+
+function prepare(ev) {
+  if (ev._p) return ev._p;
+  const cats = (ev.categories || []).slice(0, MAXC).map((c, k) => ({
+    key: String(c.key ?? k), label: String(c.label ?? c.key ?? "category " + (k + 1)), color: c.color || "#9aa7b5", rgb: hexColor(c.color)
+  }));
+  const K = cats.length;
+  const Pt = ev.points || {};
+  const n = Math.min(...["x", "y", "z", "w", "c"].map(k => (Pt[k] || []).length));
+  const pos = new Float32Array(n * 3), w = new Float32Array(n), c = new Float32Array(n);
+  const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
+  const wsum = new Float64Array(K);
+  for (let i = 0; i < n; i++) {
+    const x = +Pt.x[i], y = +Pt.y[i], z = +Pt.z[i];
+    let wi = +Pt.w[i];
+    const ci = Math.round(+Pt.c[i]);
+    if (!(isFinite(x) && isFinite(y) && isFinite(z) && wi > 0 && ci >= 0 && ci < K)) wi = 0;
+    pos[3 * i] = x; pos[3 * i + 1] = y; pos[3 * i + 2] = z; w[i] = wi; c[i] = wi > 0 ? ci : 0;
+    if (wi > 0) {
+      wsum[ci] += wi;
+      if (x < lo[0]) lo[0] = x; if (x > hi[0]) hi[0] = x;
+      if (y < lo[1]) lo[1] = y; if (y > hi[1]) hi[1] = y;
+      if (z < lo[2]) lo[2] = z; if (z > hi[2]) hi[2] = z;
+    }
+  }
+  const track = [];
+  for (const p of (ev.track || [])) if (Array.isArray(p) && p.length >= 3 && p.every(isFinite)) track.push([+p[0], +p[1], +p[2]]);
+  for (const p of track) for (let a = 0; a < 3; a++) { lo[a] = Math.min(lo[a], p[a]); hi[a] = Math.max(hi[a], p[a]); }
+  if (!isFinite(lo[0])) { lo.splice(0, 3, -1, -1, -1); hi.splice(0, 3, 1, 1, 1); }
+  const diag = Math.max(Math.hypot(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]), 0.02);
+  const wpos = Array.from(w).filter(v => v > 0).sort((a, b) => a - b);
+  const wref = quantile(wpos, 0.99) || 1;
+  const vox = +(Pt.voxel_m) > 0 ? +Pt.voxel_m : estimateVoxel(pos, n, diag);
+  const frame = ev.frame || {};
+  let axis = norm((frame.axis || [0, 0, -1]).map(Number));
+  if (!isFinite(axis[0]) || dot(axis, axis) === 0) axis = [0, 0, -1];
+  const origin = (frame.origin_m || [0, 0, 0]).map(Number);
+
+  const O = ev.oms || {};
+  const m = Math.min(...["x", "y", "z"].map(k => (O[k] || []).length));
+  const opos = new Float32Array(m * 3), pe = new Float32Array(m * K), peAll = new Float32Array(m), odist = new Float32Array(m);
+  const peSum = new Float64Array(K);
+  let peMax = 0;
+  const llo = lo.slice(), lhi = hi.slice();
+  const segs = [];
+  for (let i = 1; i < track.length; i++) segs.push([track[i - 1], sub(track[i], track[i - 1])]);
+  for (let j = 0; j < m; j++) {
+    const p = [+O.x[j], +O.y[j], +O.z[j]];
+    opos[3 * j] = p[0]; opos[3 * j + 1] = p[1]; opos[3 * j + 2] = p[2];
+    const row = (O.pe && O.pe[j]) || [];
+    let s = 0;
+    for (let k = 0; k < K; k++) { const v = Math.max(0, +row[k] || 0); pe[j * K + k] = v; s += v; peSum[k] += v; }
+    peAll[j] = s;
+    if (s > peMax) peMax = s;
+    if (s > 0) for (let a = 0; a < 3; a++) { llo[a] = Math.min(llo[a], p[a]); lhi[a] = Math.max(lhi[a], p[a]); }
+    let d = Infinity;
+    if (segs.length) {
+      for (const [a, v] of segs) {
+        const vv = dot(v, v), t = vv > 0 ? clamp(dot(sub(p, a), v) / vv, 0, 1) : 0;
+        const q = sub(p, add(a, mul(v, t)));
+        d = Math.min(d, Math.hypot(q[0], q[1], q[2]));
+      }
+    } else if (track.length === 1) d = Math.hypot(...sub(p, track[0]));
+    else d = Math.hypot(p[0], p[1], p[2]);
+    odist[j] = d;
+  }
+  const peTot = peSum.reduce((a, b) => a + b, 0);
+  const wTot = wsum.reduce((a, b) => a + b, 0);
+  const share = (given, fallback) => {
+    if (Array.isArray(given) && given.length >= K && given.slice(0, K).every(v => isFinite(+v))) return given.slice(0, K).map(Number);
+    return fallback;
+  };
+  const emitted = share(ev.emitted_share, Array.from(wsum, v => wTot > 0 ? v / wTot : 0));
+  const detected = share(ev.detected_share, Array.from(peSum, v => peTot > 0 ? v / peTot : 0));
+  let maxSep = 0;
+  for (let j = 0; j < m; j++) for (let a = 0; a < 3; a++) maxSep = Math.max(maxSep, Math.abs(opos[3 * j + a] - (lo[a] + hi[a]) / 2));
+  return ev._p = {
+    cats, K, n, pos, w, c, wref, lo, hi, diag, vox, axis, origin, track, m, opos, pe, peAll, odist, peMax, peTot,
+    litLo: llo, litHi: lhi, emitted, detected, hasTrack: track.length > 0, sceneR: Math.max(diag, maxSep * 1.8)
+  };
+}
+
+// ---------- GL setup ----------
+let gl = null, isGL2 = false;
+const ctxOpts = { antialias: true, alpha: false, depth: true, premultipliedAlpha: false, powerPreference: "high-performance" };
+try {
+  gl = canvas.getContext("webgl2", ctxOpts); isGL2 = !!gl;
+  if (!gl) gl = canvas.getContext("webgl", ctxOpts) || canvas.getContext("experimental-webgl", ctxOpts);
+} catch (e) { gl = null; }
+if (!gl && DATA) message("This viewer needs WebGL, which is not available in this browser.");
+
+const VS_E = `
+attribute vec3 aPos; attribute float aB; attribute float aC;
+uniform mat4 uVP; uniform vec4 uCol[12];
+uniform float uFocal, uDiam, uMinPx, uMaxPx, uGain, uGlow, uGlowPx;
+varying vec3 vCol;
+void main() {
+  int ci = int(aC + 0.5);
+  vec4 col = vec4(0.0);
+  for (int k = 0; k < 12; k++) { if (k == ci) col = uCol[k]; }
+  if (col.a < 0.5 || aB <= 0.0) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); gl_PointSize = 1.0; vCol = vec3(0.0); return; }
+  vec4 cp = uVP * vec4(aPos, 1.0);
+  gl_Position = cp;
+  float px = uDiam * uFocal / max(cp.w, 1e-6);
+  float s = clamp(px, uMinPx, uMaxPx);
+  float e = aB * uGain * clamp(px / s, 0.06, 1.0);
+  if (uGlow > 0.0) {
+    // halo sprite carrying uGlow times the light of the core sprite
+    float g = clamp(max(3.0 * s, uGlowPx), 1.0, uMaxPx);
+    e *= uGlow * (s * s) / (g * g);
+    s = g;
+  }
+  gl_PointSize = s;
+  vCol = col.rgb * e;
+}`;
+const FS_E = `
+precision mediump float;
+varying vec3 vCol;
+void main() {
+  vec2 d = gl_PointCoord * 2.0 - 1.0;
+  float r2 = dot(d, d);
+  if (r2 > 1.0) discard;
+  gl_FragColor = vec4(vCol * (exp(-4.0 * r2) - 0.0183), 1.0);
+}`;
+const VS_Q = `
+attribute vec2 aP; varying vec2 vUv;
+void main() { vUv = aP * 0.5 + 0.5; gl_Position = vec4(aP, 0.0, 1.0); }`;
+const FS_Q = `
+precision mediump float;
+uniform sampler2D uT; uniform vec3 uBg; varying vec2 vUv;
+void main() {
+  vec3 h = texture2D(uT, vUv).rgb;
+  vec3 c = 1.0 - exp(-h);
+  gl_FragColor = vec4(uBg + (1.0 - uBg) * c, 1.0);
+}`;
+const VS_L = `
+attribute vec3 aPos; uniform mat4 uVP;
+void main() { gl_Position = uVP * vec4(aPos, 1.0); }`;
+const FS_L = `
+precision mediump float; uniform vec4 uColor;
+void main() { gl_FragColor = uColor; }`;
+const VS_O = `
+attribute vec3 aPos; attribute vec4 aCol; attribute float aSize;
+uniform mat4 uVP; uniform float uPx, uRef; uniform mediump float uHalo;
+varying vec4 vCol;
+void main() {
+  vec4 cp = uVP * vec4(aPos, 1.0);
+  gl_Position = cp;
+  float persp = sqrt(clamp(uRef / max(cp.w, 1e-6), 0.3, 3.0));
+  float s = aSize * uPx * persp;
+  if (uHalo > 0.5) s *= 2.8;
+  gl_PointSize = max(s, 1.5);
+  vCol = aCol;
+}`;
+const FS_O = `
+precision mediump float;
+uniform float uHalo; varying vec4 vCol;
+void main() {
+  vec2 d = gl_PointCoord * 2.0 - 1.0;
+  float r2 = dot(d, d);
+  if (r2 > 1.0) discard;
+  if (uHalo > 0.5) {
+    if (vCol.a < 0.5) discard;
+    gl_FragColor = vec4(vCol.rgb * 0.3 * exp(-5.0 * r2), 1.0);
+    return;
+  }
+  float r = sqrt(r2);
+  float a = 1.0 - smoothstep(0.78, 1.0, r);
+  vec3 c = vCol.rgb;
+  if (vCol.a > 0.5) c = mix(c, vec3(1.0), 0.45 * (1.0 - r) * (1.0 - r)) * (1.0 - 0.25 * r2);
+  gl_FragColor = vec4(c, a);
+}`;
+
+function program(vs, fs) {
+  const p = gl.createProgram();
+  for (const [type, src] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) {
+    const s = gl.createShader(type);
+    gl.shaderSource(s, src); gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(s));
+    gl.attachShader(p, s);
+  }
+  gl.linkProgram(p);
+  if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(p));
+  const u = {}, a = {};
+  for (let i = 0, nu = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i < nu; i++) {
+    const info = gl.getActiveUniform(p, i);
+    u[info.name.replace(/\[0\]$/, "")] = gl.getUniformLocation(p, info.name);
+  }
+  for (let i = 0, na = gl.getProgramParameter(p, gl.ACTIVE_ATTRIBUTES); i < na; i++) {
+    const info = gl.getActiveAttrib(p, i);
+    a[info.name] = gl.getAttribLocation(p, info.name);
+  }
+  return { p, u, a };
+}
+
+let progE, progQ, progL, progO, buf = {}, fbo = null, floatMode = null, maxPoint = 256;
+if (gl) {
+  try {
+    progE = program(VS_E, FS_E); progQ = program(VS_Q, FS_Q); progL = program(VS_L, FS_L); progO = program(VS_O, FS_O);
+  } catch (e) { message("Shader error: " + e.message); gl = null; }
+}
+if (gl) {
+  for (const k of ["pos", "b", "c", "quad", "track", "opos", "ocol", "osize"]) buf[k] = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, buf.quad);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+  const r = gl.getParameter(gl.ALIASED_POINT_SIZE_RANGE);
+  if (r && r[1]) maxPoint = r[1];
+  if (isGL2) {
+    if (gl.getExtension("EXT_color_buffer_float") || gl.getExtension("EXT_color_buffer_half_float")) floatMode = { internal: gl.RGBA16F, type: gl.HALF_FLOAT };
+  } else {
+    const ext = gl.getExtension("OES_texture_half_float");
+    gl.getExtension("EXT_color_buffer_half_float");
+    if (ext) floatMode = { internal: gl.RGBA, type: ext.HALF_FLOAT_OES };
+  }
+}
+
+function makeFbo(w, h) {
+  if (fbo) { gl.deleteFramebuffer(fbo.fb); gl.deleteTexture(fbo.tex); fbo = null; }
+  if (!floatMode) return;
+  const tex = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, tex);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  gl.texImage2D(gl.TEXTURE_2D, 0, floatMode.internal, w, h, 0, gl.RGBA, floatMode.type, null);
+  const fb = gl.createFramebuffer();
+  gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
+  const ok = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE;
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  if (ok) fbo = { fb, tex, w, h };
+  else { gl.deleteFramebuffer(fb); gl.deleteTexture(tex); floatMode = null; }
+}
+function attr(prog, name, b, size) {
+  const loc = prog.a[name];
+  if (loc === undefined || loc < 0) return;
+  gl.bindBuffer(gl.ARRAY_BUFFER, b);
+  gl.enableVertexAttribArray(loc);
+  gl.vertexAttribPointer(loc, size, gl.FLOAT, false, 0, 0);
+}
+function resetAttrs() { for (let i = 0; i < 8; i++) gl.disableVertexAttribArray(i); }
+
+// ---------- state ----------
+const S = {
+  idx: 0, P: null, on: [], onByKey: {}, showE: true, showO: true, showT: true,
+  mapping: "sqrt", gainLog: 0, psize: 1, osize: 1, glow: 1.2, autoGain: 1, b: null,
+  omCol: null, omSize: null, trackMode: "none", trackCount: 0, fitDist: 1
+};
+const cam = { target: [0, 0, 0], yaw: 0, pitch: 0, dist: 10, fov: 40 * Math.PI / 180 };
+let W = 1, H = 1, cssW = 1, cssH = 1, dpr = 1, lastM = null, needDraw = false;
+
+function basis(c = cam) {
+  const cy = Math.cos(c.yaw), sy = Math.sin(c.yaw), cp = Math.cos(c.pitch), sp = Math.sin(c.pitch);
+  const o = [cp * cy, cp * sy, sp], f = mul(o, -1), r = [-sy, cy, 0], u = cross(r, f);
+  return { o, f, r, u };
+}
+function matrices(c = cam, w = cssW, h = cssH) {
+  const B = basis(c), e = add(c.target, mul(B.o, c.dist));
+  const { r, u, f } = B;
+  const view = [r[0], u[0], -f[0], 0, r[1], u[1], -f[1], 0, r[2], u[2], -f[2], 0, -dot(r, e), -dot(u, e), dot(f, e), 1];
+  const near = Math.max(c.dist * 0.02, 1e-4);
+  const far = c.dist + 3 * (S.P ? S.P.sceneR : 1000) + 10;
+  const t = Math.tan(c.fov / 2), fy = 1 / t, aspect = w / h;
+  const proj = [fy / aspect, 0, 0, 0, 0, fy, 0, 0, 0, 0, (far + near) / (near - far), -1, 0, 0, 2 * far * near / (near - far), 0];
+  const vp = new Float32Array(16);
+  for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) {
+    let s = 0;
+    for (let k = 0; k < 4; k++) s += proj[k * 4 + j] * view[i * 4 + k];
+    vp[i * 4 + j] = s;
+  }
+  return { vp, B, eye: e, focalCss: (h / 2) / t, w, h };
+}
+function project(M, x, y, z) {
+  const v = M.vp, cw = v[3] * x + v[7] * y + v[11] * z + v[15];
+  if (cw <= 1e-9) return null;
+  const cx = v[0] * x + v[4] * y + v[8] * z + v[12], cy = v[1] * x + v[5] * y + v[9] * z + v[13];
+  return [(cx / cw * 0.5 + 0.5) * M.w, (0.5 - cy / cw * 0.5) * M.h, cw];
+}
+function requestDraw() { if (!needDraw) { needDraw = true; requestAnimationFrame(draw); } }
+
+// ---------- camera presets ----------
+function setDirection(kind, c = cam) {
+  const a = S.P ? S.P.axis : [0, 0, -1];
+  if (kind === "top") { c.pitch = Math.PI / 2; c.yaw = -Math.PI / 2; return; }
+  let o;
+  if (kind === "along") o = mul(a, -1);
+  else {
+    o = cross(a, [0, 0, 1]);
+    if (Math.hypot(...o) < 1e-3) o = [1, 0, 0];
+    o = norm(o);
+  }
+  c.pitch = Math.asin(clamp(o[2], -1, 1));
+  c.yaw = Math.hypot(o[0], o[1]) > 1e-6 ? Math.atan2(o[1], o[0]) : c.yaw;
+}
+function fit(kind, c = cam) {
+  const P = S.P;
+  if (!P) return;
+  let lo = P.lo, hi = P.hi;
+  if (kind === "oms") { lo = P.litLo; hi = P.litHi; }
+  const ctr = [(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, (lo[2] + hi[2]) / 2];
+  const B = basis(c);
+  let hr = 0, hu = 0, hd = 0;
+  for (let i = 0; i < 8; i++) {
+    const p = sub([i & 1 ? hi[0] : lo[0], i & 2 ? hi[1] : lo[1], i & 4 ? hi[2] : lo[2]], ctr);
+    hr = Math.max(hr, Math.abs(dot(p, B.r))); hu = Math.max(hu, Math.abs(dot(p, B.u))); hd = Math.max(hd, Math.abs(dot(p, B.f)));
+  }
+  const t = Math.tan(c.fov / 2), aspect = cssW / cssH;
+  const minHalf = 0.02;
+  c.target = ctr;
+  c.dist = Math.max(Math.max(hr, minHalf) / (t * aspect), Math.max(hu, minHalf) / t) * 1.15 + hd;
+}
+function resetView(c = cam) { setDirection("side", c); fit("emit", c); }
+
+// ---------- brightness ----------
+function computeB() {
+  const P = S.P, b = new Float32Array(P.n);
+  for (let i = 0; i < P.n; i++) {
+    const x = P.w[i] / P.wref;
+    if (!(x > 0)) continue;
+    b[i] = S.mapping === "lin" ? x : S.mapping === "log" ? Math.max(0, 1 + Math.log10(x) / 4) : Math.sqrt(x);
+  }
+  S.b = b;
+  if (gl) { gl.bindBuffer(gl.ARRAY_BUFFER, buf.b); gl.bufferData(gl.ARRAY_BUFFER, b, gl.DYNAMIC_DRAW); }
+  autoExposure();
+}
+// Fallback gain: coarse screen-space estimate of the summed sprite light at the default view.
+function autoExposureCpu() {
+  const P = S.P, c = { target: [0, 0, 0], yaw: 0, pitch: 0, dist: 1, fov: cam.fov };
+  resetView(c);
+  const M = matrices(c), GX = 128, GY = 80, cell = new Float32Array(GX * GY);
+  const diam = P.vox * 2 * S.psize, cw = M.w / GX, ch = M.h / GY;
+  for (let i = 0; i < P.n; i++) {
+    const b = S.b[i];
+    if (!(b > 0)) continue;
+    const q = project(M, P.pos[3 * i], P.pos[3 * i + 1], P.pos[3 * i + 2]);
+    if (!q) continue;
+    const gx = Math.floor(q[0] / cw), gy = Math.floor(q[1] / ch);
+    if (gx < 0 || gy < 0 || gx >= GX || gy >= GY) continue;
+    const px = diam * M.focalCss / q[2], s = clamp(px, 1.6, 128);
+    cell[gy * GX + gx] += b * clamp(px / s, 0.06, 1) * 0.178 * s * s;
+  }
+  const vals = Array.from(cell).filter(v => v > 0).map(v => v / (cw * ch)).sort((a, b) => a - b);
+  const ref = quantile(vals, 0.97);
+  S.autoGain = ref > 0 ? 1.3 / ref : 1;
+}
+
+// ---------- OM colours ----------
+function updateOMs() {
+  const P = S.P, K = P.K;
+  const col = new Float32Array(P.m * 4), size = new Float32Array(P.m);
+  const lmax = Math.log1p(P.peMax || 1);
+  let lit = 0, peOn = 0;
+  for (let j = 0; j < P.m; j++) {
+    let s = 0, r = 0, g = 0, bl = 0;
+    for (let k = 0; k < K; k++) {
+      if (!S.on[k]) continue;
+      const v = P.pe[j * K + k];
+      if (v > 0) { s += v; const cc = P.cats[k].rgb; r += v * cc[0]; g += v * cc[1]; bl += v * cc[2]; }
+    }
+    if (s > 0) {
+      lit++; peOn += s;
+      const t = clamp(Math.log1p(s) / lmax, 0, 1), br = 0.5 + 0.5 * t;
+      col[4 * j] = r / s * br; col[4 * j + 1] = g / s * br; col[4 * j + 2] = bl / s * br; col[4 * j + 3] = 1;
+      size[j] = 6 + 16 * t;
+    } else {
+      col[4 * j] = 0.21; col[4 * j + 1] = 0.27; col[4 * j + 2] = 0.34; col[4 * j + 3] = 0;
+      size[j] = 3.2;
+    }
+  }
+  S.omCol = col; S.omSize = size; S.lit = lit; S.peOn = peOn;
+  if (gl) {
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf.ocol); gl.bufferData(gl.ARRAY_BUFFER, col, gl.DYNAMIC_DRAW);
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf.osize); gl.bufferData(gl.ARRAY_BUFFER, size, gl.DYNAMIC_DRAW);
+  }
+}
+
+// ---------- event loading ----------
+const events = DATA ? DATA.events : [];
+const order = [];
+function buildPicker() {
+  const sel = $("event");
+  const used = new Set();
+  const groups = GROUPS.map(g => g.slice());
+  for (const ev of events) if (!GROUPS.some(g => g[0] === ev.group) && !used.has(ev.group)) { used.add(ev.group); groups.push([ev.group, String(ev.group || "Other")]); }
+  for (const [g, label] of groups) {
+    const idx = events.map((e, i) => [e, i]).filter(([e]) => e.group === g || (!e.group && g === undefined));
+    if (!idx.length) continue;
+    const og = document.createElement("optgroup");
+    og.label = label;
+    for (const [e, i] of idx) {
+      const o = document.createElement("option");
+      o.value = i; o.textContent = e.label || e.id || "event " + (i + 1);
+      og.appendChild(o); order.push(i);
+    }
+    sel.appendChild(og);
+  }
+  for (let i = 0; i < events.length; i++) if (!order.includes(i)) {
+    const o = document.createElement("option"); o.value = i; o.textContent = events[i].label || events[i].id || "event " + (i + 1);
+    sel.appendChild(o); order.push(i);
+  }
+}
+
+function loadEvent(i) {
+  const ev = events[i];
+  if (!ev) return;
+  S.idx = i;
+  $("event").value = String(i);
+  let P;
+  try { P = prepare(ev); } catch (e) { message("Cannot read this event: " + e.message); return; }
+  S.P = P;
+  S.on = P.cats.map(c => S.onByKey[c.key] !== false);
+  if (gl) {
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf.pos); gl.bufferData(gl.ARRAY_BUFFER, P.pos, gl.STATIC_DRAW);
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf.c); gl.bufferData(gl.ARRAY_BUFFER, P.c, gl.STATIC_DRAW);
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf.opos); gl.bufferData(gl.ARRAY_BUFFER, P.opos, gl.STATIC_DRAW);
+    let pts = [];
+    if (P.track.length >= 2) { S.trackMode = "strip"; pts = P.track.flat(); }
+    else {
+      S.trackMode = "dash";
+      const L = Math.max(dot(sub(P.hi, P.lo), sub(P.hi, P.lo)) ** 0.5, 0.2) * 0.9, N = 24;
+      const s0 = P.track.length ? P.track[0] : [0, 0, 0];
+      for (let k = 0; k < N; k++) {
+        pts.push(...add(s0, mul(P.axis, L * k / N)), ...add(s0, mul(P.axis, L * (k + 0.55) / N)));
+      }
+    }
+    S.trackCount = pts.length / 3;
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf.track); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(pts), gl.STATIC_DRAW);
+  }
+  resetView();
+  S.fitDist = cam.dist;
+  computeB();
+  updateOMs();
+  buildPanel();
+  updatePanel();
+  hideTooltip();
+  if (gl && DATA) message(P.n ? "" : "This event has no emitting points.");
+  requestDraw();
+}
+
+// ---------- panel ----------
+function buildPanel() {
+  const P = S.P, ev = events[S.idx];
+  $("ev-label").textContent = ev.label || ev.id || "";
+  $("side-title").textContent = ev.label || ev.id || "";
+  const grp = (GROUPS.find(g => g[0] === ev.group) || [0, ev.group || ""])[1];
+  const o = P.origin.map(v => v.toFixed(1)).join(", ");
+  $("side-sub").textContent = `${grp ? grp + " · " : ""}vertex (${o}) m`;
+  $("notes").textContent = ev.notes || "";
+  const box = $("cats");
+  box.innerHTML = "";
+  const top = Math.max(...P.emitted, ...P.detected, 1e-9);
+  P.cats.forEach((c, k) => {
+    const row = document.createElement("label");
+    row.className = "cat";
+    row.innerHTML = `<input type="checkbox"><span class="name"><span class="sw" style="background:${escapeHtml(c.color)};box-shadow:0 0 8px ${escapeHtml(c.color)}"></span><span>${escapeHtml(c.label)}</span></span>` +
+      `<span class="v">${pct(P.emitted[k])}</span><span class="v">${pct(P.detected[k])}</span>` +
+      `<span></span><span class="bars"><span class="bar"><i style="width:${(100 * P.emitted[k] / top).toFixed(2)}%;background:${escapeHtml(c.color)}"></i></span>` +
+      `<span class="bar det"><i style="width:${(100 * P.detected[k] / top).toFixed(2)}%;background:${escapeHtml(c.color)}"></i></span></span>`;
+    const cb = row.querySelector("input");
+    cb.checked = S.on[k];
+    cb.addEventListener("change", () => setOn(k, cb.checked));
+    row.addEventListener("click", e => {
+      if (!e.shiftKey) return;
+      e.preventDefault();
+      S.on = S.on.map((_, i) => i === k);
+      categoriesChanged();
+    });
+    box.appendChild(row);
+  });
+}
+function setOn(k, v) { S.on[k] = v; categoriesChanged(); }
+function categoriesChanged() {
+  S.P.cats.forEach((c, k) => { S.onByKey[c.key] = S.on[k]; });
+  updateOMs(); updatePanel(); hideTooltip(); requestDraw();
+}
+function updatePanel() {
+  const P = S.P;
+  const rows = $("cats").children;
+  let em = 0, de = 0;
+  P.cats.forEach((c, k) => {
+    const row = rows[k];
+    if (row) { row.classList.toggle("off", !S.on[k]); row.querySelector("input").checked = S.on[k]; }
+    if (S.on[k]) { em += P.emitted[k]; de += P.detected[k]; }
+  });
+  $("totals").innerHTML =
+    `<dt>Emitted light</dt><dd>${pct(em)} %</dd>` +
+    `<dt>Detected, photon MC</dt><dd>${pct(de)} %</dd>` +
+    `<dt>MC photoelectrons</dt><dd>${fmtPe(S.peOn)} of ${fmtPe(P.peTot)} pe</dd>` +
+    `<dt>OMs with light</dt><dd>${S.lit} of ${P.m}</dd>`;
+  $("mini-legend").innerHTML = P.cats.map((c, k) => S.on[k]
+    ? `<div><span class="sw" style="background:${escapeHtml(c.color)}"></span>${escapeHtml(c.label)}</div>` : "").join("");
+  $("gain-v").textContent = "× " + Math.pow(10, S.gainLog).toFixed(2);
+  $("glow-v").textContent = S.glow.toFixed(2);
+  $("psize-v").textContent = "× " + S.psize.toFixed(2);
+  $("osize-v").textContent = "× " + S.osize.toFixed(2);
+}
+
+// ---------- drawing ----------
+function resize() {
+  const r = stage.getBoundingClientRect();
+  cssW = Math.max(1, r.width); cssH = Math.max(1, r.height);
+  dpr = Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(6e6 / (cssW * cssH)));
+  W = Math.max(1, Math.round(cssW * dpr)); H = Math.max(1, Math.round(cssH * dpr));
+  canvas.width = W; canvas.height = H; hud.width = W; hud.height = H;
+  if (gl) makeFbo(W, H);
+  requestDraw();
+}
+
+function drawEmitters(M, gain, on, k = dpr) {
+  const P = S.P;
+  resetAttrs();
+  gl.useProgram(progE.p);
+  attr(progE, "aPos", buf.pos, 3); attr(progE, "aB", buf.b, 1); attr(progE, "aC", buf.c, 1);
+  const cols = new Float32Array(MAXC * 4);
+  P.cats.forEach((c, k) => { cols.set([c.rgb[0], c.rgb[1], c.rgb[2], on[k] ? 1 : 0], 4 * k); });
+  gl.uniformMatrix4fv(progE.u.uVP, false, M.vp);
+  gl.uniform4fv(progE.u.uCol, cols);
+  gl.uniform1f(progE.u.uFocal, M.focalCss * k);
+  gl.uniform1f(progE.u.uDiam, P.vox * 2 * S.psize);
+  gl.uniform1f(progE.u.uMinPx, 2 * k);
+  gl.uniform1f(progE.u.uMaxPx, Math.min(128 * k, maxPoint));
+  gl.uniform1f(progE.u.uGlowPx, 20 * k);
+  gl.uniform1f(progE.u.uGain, gain);
+  gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE);
+  gl.uniform1f(progE.u.uGlow, 0);
+  gl.drawArrays(gl.POINTS, 0, P.n);
+  if (S.glow > 0) {
+    gl.uniform1f(progE.u.uGlow, S.glow);
+    gl.drawArrays(gl.POINTS, 0, P.n);
+  }
+}
+
+// Exposure from the rendered light at the default view: a high percentile of lit pixels maps to a fixed level.
+function autoExposure() {
+  const P = S.P;
+  S.autoGain = 1;
+  if (!gl || !fbo || !isGL2 || !P.n) { autoExposureCpu(); return; }
+  const c = { target: [0, 0, 0], yaw: 0, pitch: 0, dist: 1, fov: cam.fov };
+  resetView(c);
+  const M = matrices(c);
+  try {
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fbo.fb);
+    const k = Math.min(dpr, 1), w = Math.max(1, Math.round(cssW * k)), h = Math.max(1, Math.round(cssH * k));
+    gl.viewport(0, 0, w, h);
+    gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.disable(gl.DEPTH_TEST);
+    drawEmitters(M, 1, P.cats.map(() => true), k);
+    gl.disable(gl.BLEND);
+    const px = new Float32Array(w * h * 4);
+    gl.readPixels(0, 0, w, h, gl.RGBA, gl.FLOAT, px);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    const lum = [];
+    for (let i = 0; i < px.length; i += 4) {
+      const v = Math.max(px[i], px[i + 1], px[i + 2]);
+      if (v > 0) lum.push(v);
+    }
+    if (gl.getError() !== gl.NO_ERROR || lum.length < 10) throw Error("readback");
+    lum.sort((a, b) => a - b);
+    S.autoGain = 2.5 / quantile(lum, 0.995);
+  } catch (e) {
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    autoExposureCpu();
+  }
+}
+
+function draw() {
+  needDraw = false;
+  const P = S.P;
+  if (!P) return;
+  const M = matrices();
+  lastM = M;
+  if (gl) {
+    const focalPx = M.focalCss * dpr;
+    gl.viewport(0, 0, W, H);
+    gl.disable(gl.DEPTH_TEST);
+    gl.depthMask(true);
+    if (fbo) { gl.bindFramebuffer(gl.FRAMEBUFFER, fbo.fb); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); }
+    else { gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.clearColor(BG[0], BG[1], BG[2], 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); }
+    if (S.showE && P.n) drawEmitters(M, S.autoGain * Math.pow(10, S.gainLog) * (fbo ? 1 : 0.6), S.on);
+    if (fbo) {
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      gl.disable(gl.BLEND);
+      gl.clear(gl.DEPTH_BUFFER_BIT);
+      resetAttrs();
+      gl.useProgram(progQ.p);
+      attr(progQ, "aP", buf.quad, 2);
+      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, fbo.tex);
+      gl.uniform1i(progQ.u.uT, 0);
+      gl.uniform3fv(progQ.u.uBg, BG);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+    }
+    if (S.showT && S.trackCount >= 2) {
+      resetAttrs();
+      gl.useProgram(progL.p);
+      attr(progL, "aPos", buf.track, 3);
+      gl.uniformMatrix4fv(progL.u.uVP, false, M.vp);
+      gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+      if (S.trackMode === "strip") { gl.uniform4f(progL.u.uColor, 0.92, 0.96, 1, 0.35); gl.drawArrays(gl.LINE_STRIP, 0, S.trackCount); }
+      else { gl.uniform4f(progL.u.uColor, 0.36, 0.78, 1, 0.65); gl.drawArrays(gl.LINES, 0, S.trackCount); }
+    }
+    if (S.showO && P.m) {
+      resetAttrs();
+      gl.useProgram(progO.p);
+      attr(progO, "aPos", buf.opos, 3); attr(progO, "aCol", buf.ocol, 4); attr(progO, "aSize", buf.osize, 1);
+      gl.uniformMatrix4fv(progO.u.uVP, false, M.vp);
+      gl.uniform1f(progO.u.uPx, dpr * S.osize);
+      gl.uniform1f(progO.u.uRef, S.fitDist);
+      gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL);
+      gl.enable(gl.BLEND);
+      gl.depthMask(false); gl.blendFunc(gl.ONE, gl.ONE);
+      gl.uniform1f(progO.u.uHalo, 1);
+      gl.drawArrays(gl.POINTS, 0, P.m);
+      gl.depthMask(true); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+      gl.uniform1f(progO.u.uHalo, 0);
+      gl.drawArrays(gl.POINTS, 0, P.m);
+      gl.disable(gl.DEPTH_TEST);
+    }
+    gl.disable(gl.BLEND);
+  }
+  drawHud(M);
+}
+
+function drawHud(M) {
+  const w = cssW, h = cssH;
+  hctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  hctx.clearRect(0, 0, w, h);
+  hctx.font = '15px Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif';
+  hctx.textBaseline = "alphabetic";
+  hctx.lineJoin = "round";
+  const label = (t, x, y) => { hctx.save(); hctx.lineWidth = 4; hctx.strokeStyle = "#010306cc"; hctx.strokeText(t, x, y); hctx.restore(); hctx.fillText(t, x, y); };
+  // scale bar at the orbit centre
+  const ppm = M.focalCss / cam.dist;
+  const L = niceLen(Math.min(150, w * 0.3) / ppm), px = L * ppm;
+  const x0 = 18, y0 = h - 22;
+  hctx.strokeStyle = "#dbe7f3"; hctx.fillStyle = "#dbe7f3"; hctx.lineWidth = 2;
+  hctx.beginPath();
+  hctx.moveTo(x0, y0 - 6); hctx.lineTo(x0, y0); hctx.lineTo(x0 + px, y0); hctx.lineTo(x0 + px, y0 - 6);
+  hctx.stroke();
+  hctx.textAlign = "center";
+  label(fmtScale(L), x0 + px / 2, y0 - 9);
+  // orientation triad
+  const B = M.B, cx = w - 70, cy = h - 60, len = 30;
+  const axes = [[[1, 0, 0], "x", "#8ea5bc"], [[0, 1, 0], "y", "#8ea5bc"], [[0, 0, 1], "z", "#dbe7f3"]];
+  if (S.P) axes.push([S.P.axis, "primary", "#f5c875"]);
+  hctx.lineWidth = 2;
+  const placed = [];
+  for (const [v, name, color] of axes.reverse()) {
+    const sx = dot(v, B.r), sy = -dot(v, B.u);
+    hctx.strokeStyle = color; hctx.fillStyle = color;
+    hctx.beginPath(); hctx.moveTo(cx, cy); hctx.lineTo(cx + sx * len, cy + sy * len); hctx.stroke();
+    if (Math.hypot(sx, sy) < 0.3) continue;
+    const at = [cx + sx * (len + 12), cy + sy * (len + 12)];
+    if (placed.some(q => Math.hypot(q[0] - at[0], q[1] - at[1]) < 16)) continue;
+    placed.push(at);
+    hctx.textAlign = "center";
+    const tw = hctx.measureText(name).width;
+    const lx = clamp(cx + sx * (len + 12), tw / 2 + 4, w - tw / 2 - 4), ly = clamp(cy + sy * (len + 12) + 5, 16, h - 4);
+    label(name, lx, ly);
+  }
+}
+
+// ---------- tooltip ----------
+function hideTooltip() { $("tooltip").hidden = true; }
+function hover(ex, ey) {
+  const P = S.P, M = lastM;
+  if (!P || !M || !S.showO) { hideTooltip(); return; }
+  let best = -1, bestScore = Infinity;
+  for (let j = 0; j < P.m; j++) {
+    const q = project(M, P.opos[3 * j], P.opos[3 * j + 1], P.opos[3 * j + 2]);
+    if (!q) continue;
+    const persp = Math.sqrt(clamp(S.fitDist / q[2], 0.3, 3));
+    const rad = Math.max(8, S.omSize[j] * S.osize * persp / 2 + 3);
+    const d = Math.hypot(q[0] - ex, q[1] - ey);
+    if (d > rad) continue;
+    const score = d - (S.omCol[4 * j + 3] > 0.5 ? 6 : 0) + q[2] * 1e-9;
+    if (score < bestScore) { bestScore = score; best = j; }
+  }
+  if (best < 0) { hideTooltip(); return; }
+  const j = best, K = P.K;
+  let on = 0;
+  for (let k = 0; k < K; k++) if (S.on[k]) on += P.pe[j * K + k];
+  let rows = "";
+  for (let k = 0; k < K; k++) {
+    const v = P.pe[j * K + k];
+    if (!(v > 0)) continue;
+    const c = P.cats[k];
+    rows += `<div class="tt-row${S.on[k] ? "" : " off"}"><span class="sw" style="background:${escapeHtml(c.color)}"></span><span>${escapeHtml(c.label)}</span>` +
+      `<span class="num">${fmtPe(v)}</span><span class="num">${S.on[k] && on > 0 ? pct(v / on) + " %" : ""}</span></div>`;
+  }
+  const t = $("tooltip");
+  t.innerHTML = `<b>OM ${j}</b><div class="tt-head">${P.hasTrack ? "distance to track" : "distance to vertex"}: ${fmtLen(P.odist[j])}</div>` +
+    `<div>ticked: <b>${fmtPe(on)} pe</b>${P.peAll[j] > on ? ` <span class="tt-head">of ${fmtPe(P.peAll[j])} pe</span>` : ""}</div>` +
+    (rows ? `<div style="margin-top:4px">${rows}</div>` : `<div class="tt-head">no light in the photon MC</div>`);
+  t.hidden = false;
+  const tw = t.offsetWidth, th = t.offsetHeight;
+  let x = ex + 14, y = ey + 14;
+  if (x + tw > cssW - 6) x = ex - tw - 14;
+  if (y + th > cssH - 6) y = Math.max(6, ey - th - 14);
+  t.style.left = Math.max(6, x) + "px"; t.style.top = y + "px";
+}
+
+// ---------- interaction ----------
+const ptrs = new Map();
+let drag = null, pinch = null;
+function worldPerPx() { return 2 * cam.dist * Math.tan(cam.fov / 2) / cssH; }
+function rotate(dx, dy) {
+  cam.yaw -= dx * 0.007;
+  cam.pitch = clamp(cam.pitch + dy * 0.007, -Math.PI / 2, Math.PI / 2);
+}
+function pan(dx, dy) {
+  const B = basis(), s = worldPerPx();
+  cam.target = add(cam.target, add(mul(B.r, -dx * s), mul(B.u, dy * s)));
+}
+function zoomAt(sx, sy, factor) {
+  const P = S.P;
+  if (!P) return;
+  const minD = Math.max(P.vox * 3, 0.005), maxD = P.sceneR * 8 + 50;
+  const nd = clamp(cam.dist * factor, minD, maxD), f = nd / cam.dist;
+  // anchor: the visible emitter nearest to the pointer, else the point at the orbit-centre depth
+  let p = null;
+  if (S.showE && P.n) {
+    const M = matrices();
+    let best = 40 * 40;
+    for (let i = 0; i < P.n; i++) {
+      if (!(S.b[i] > 0) || !S.on[P.c[i]]) continue;
+      const q = project(M, P.pos[3 * i], P.pos[3 * i + 1], P.pos[3 * i + 2]);
+      if (!q) continue;
+      const d = (q[0] - sx) ** 2 + (q[1] - sy) ** 2;
+      if (d < best) { best = d; p = [P.pos[3 * i], P.pos[3 * i + 1], P.pos[3 * i + 2]]; }
+    }
+  }
+  if (!p) {
+    const B = basis(), s = worldPerPx();
+    p = add(cam.target, add(mul(B.r, (sx - cssW / 2) * s), mul(B.u, -(sy - cssH / 2) * s)));
+  }
+  cam.target = add(p, mul(sub(cam.target, p), f));
+  cam.dist = nd;
+}
+const local = e => { const r = stage.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+const onUi = e => e.target.closest && e.target.closest("button, .view-buttons, #tooltip");
+
+stage.addEventListener("contextmenu", e => e.preventDefault());
+stage.addEventListener("pointerdown", e => {
+  if (onUi(e)) return;
+  stage.setPointerCapture(e.pointerId);
+  const [x, y] = local(e);
+  ptrs.set(e.pointerId, [x, y]);
+  hideTooltip();
+  if (ptrs.size === 1) drag = { mode: (e.button === 2 || e.shiftKey || e.ctrlKey || e.metaKey) ? "pan" : "rot", x, y };
+  else if (ptrs.size === 2) {
+    const [a, b] = [...ptrs.values()];
+    pinch = { d: Math.hypot(a[0] - b[0], a[1] - b[1]), mx: (a[0] + b[0]) / 2, my: (a[1] + b[1]) / 2 };
+    drag = null;
+  }
+  stage.classList.add("dragging");
+});
+stage.addEventListener("pointermove", e => {
+  const [x, y] = local(e);
+  if (!ptrs.has(e.pointerId)) { if (e.pointerType === "mouse") hover(x, y); return; }
+  ptrs.set(e.pointerId, [x, y]);
+  if (ptrs.size === 1 && drag) {
+    const dx = x - drag.x, dy = y - drag.y;
+    drag.x = x; drag.y = y;
+    if (drag.mode === "pan") pan(dx, dy); else rotate(dx, dy);
+    requestDraw();
+  } else if (ptrs.size === 2 && pinch) {
+    const [a, b] = [...ptrs.values()];
+    const d = Math.hypot(a[0] - b[0], a[1] - b[1]), mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2;
+    if (d > 0 && pinch.d > 0) zoomAt(mx, my, pinch.d / d);
+    pan(mx - pinch.mx, my - pinch.my);
+    pinch = { d, mx, my };
+    requestDraw();
+  }
+});
+function endPointer(e) {
+  if (!ptrs.has(e.pointerId)) return;
+  ptrs.delete(e.pointerId);
+  pinch = null;
+  if (ptrs.size === 1) { const [p] = [...ptrs.values()]; drag = { mode: "rot", x: p[0], y: p[1] }; }
+  else if (ptrs.size === 0) { drag = null; stage.classList.remove("dragging"); }
+}
+stage.addEventListener("pointerup", endPointer);
+stage.addEventListener("pointercancel", endPointer);
+stage.addEventListener("pointerleave", e => { if (!ptrs.size) hideTooltip(); });
+stage.addEventListener("wheel", e => {
+  e.preventDefault();
+  const [x, y] = local(e);
+  const dy = e.deltaY * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? 400 : 1);
+  zoomAt(x, y, Math.exp(clamp(dy, -300, 300) * 0.0015));
+  hideTooltip();
+  requestDraw();
+}, { passive: false });
+stage.addEventListener("dblclick", e => { if (onUi(e)) return; resetView(); requestDraw(); });
+
+function view(kind) {
+  if (kind === "emit" || kind === "oms") fit(kind);
+  else setDirection(kind);
+  hideTooltip();
+  requestDraw();
+}
+document.querySelectorAll(".view-buttons button").forEach(b => b.addEventListener("click", () => view(b.dataset.view)));
+
+function step(d) {
+  if (!order.length) return;
+  const p = order.indexOf(S.idx);
+  loadEvent(order[(p + d + order.length) % order.length]);
+}
+$("event").addEventListener("change", e => loadEvent(+e.target.value));
+$("prev").addEventListener("click", () => step(-1));
+$("next").addEventListener("click", () => step(1));
+$("show-emit").addEventListener("change", e => { S.showE = e.target.checked; requestDraw(); });
+$("show-oms").addEventListener("change", e => { S.showO = e.target.checked; hideTooltip(); requestDraw(); });
+$("show-track").addEventListener("change", e => { S.showT = e.target.checked; requestDraw(); });
+$("all").addEventListener("click", () => { S.on = S.on.map(() => true); categoriesChanged(); });
+$("none").addEventListener("click", () => { S.on = S.on.map(() => false); categoriesChanged(); });
+$("gain").addEventListener("input", e => { S.gainLog = +e.target.value; updatePanel(); requestDraw(); });
+$("mapping").addEventListener("change", e => { S.mapping = e.target.value; if (S.P) computeB(); requestDraw(); });
+$("psize").addEventListener("input", e => { S.psize = +e.target.value; updatePanel(); requestDraw(); });
+$("psize").addEventListener("change", () => { if (S.P) { autoExposure(); requestDraw(); } });
+$("glow").addEventListener("input", e => { S.glow = +e.target.value; updatePanel(); requestDraw(); });
+$("glow").addEventListener("change", () => { if (S.P) { autoExposure(); requestDraw(); } });
+$("osize").addEventListener("input", e => { S.osize = +e.target.value; updatePanel(); requestDraw(); });
+function toggleSide() { document.body.classList.toggle("side-hidden"); }
+function toggleFull() {
+  if (document.fullscreenElement) document.exitFullscreen && document.exitFullscreen();
+  else { const el = document.documentElement; (el.requestFullscreen || el.webkitRequestFullscreen || (() => {})).call(el); }
+}
+$("toggle-side").addEventListener("click", toggleSide);
+$("fullscreen").addEventListener("click", toggleFull);
+window.addEventListener("keydown", e => {
+  const tag = (e.target.tagName || "").toLowerCase();
+  if (tag === "select" || (tag === "input" && e.target.type !== "checkbox") || e.metaKey || e.ctrlKey || e.altKey) return;
+  const k = e.key.toLowerCase();
+  const toggle = id => { const el = $(id); el.checked = !el.checked; el.dispatchEvent(new Event("change")); };
+  const acts = {
+    r: () => { resetView(); requestDraw(); }, l: () => view("oms"), "1": () => view("side"), "2": () => view("along"), "3": () => view("top"),
+    s: toggleSide, f: toggleFull, e: () => toggle("show-emit"), o: () => toggle("show-oms"), t: () => toggle("show-track"),
+    arrowleft: () => step(-1), arrowright: () => step(1), "[": () => step(-1), "]": () => step(1)
+  };
+  if (acts[k]) { acts[k](); e.preventDefault(); }
+});
+
+// ---------- start ----------
+if (DATA) $("title-tag").textContent = DATA.title || "";
+if (window.innerWidth < 700) document.body.classList.add("side-hidden");
+new ResizeObserver(resize).observe(stage);
+resize();
+if (DATA) {
+  buildPicker();
+  if (order.length) loadEvent(order[0]);
+}
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,830 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>What an optical module sees</title>
+<style>
+:root{color-scheme:dark;--bg:#03070d;--panel:#0a1420;--panel2:#0e1b2a;--line:#1c2d40;--text:#dbe7f3;--muted:#8299b1;--accent:#5cc6ff;--gold:#f5c875;--danger:#ff8d87}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.4 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;overflow:hidden}
+#app{height:100vh;display:grid;grid-template-columns:minmax(0,1fr) 290px;grid-template-rows:46px minmax(0,1fr) 56px}
+.topbar{grid-column:1/-1;display:flex;align-items:center;gap:16px;padding:0 12px 0 16px;border-bottom:1px solid var(--line);background:linear-gradient(#08121d,#060d16);min-width:0}
+.brand{display:flex;align-items:center;gap:10px;white-space:nowrap;font-size:16px}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--accent);box-shadow:0 0 14px var(--accent);flex:none}
+#status{color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1;min-width:0}
+#status.error{color:var(--danger)}
+.actions{display:flex;gap:6px;flex:none}
+select,button{color:var(--text);background:#0f2132;border:1px solid #23405a;border-radius:6px;padding:5px 10px;font:inherit;font-size:15px}
+button{cursor:pointer;white-space:nowrap}
+button:hover{border-color:#3d6788;background:#14293d}
+button:disabled,select:disabled{opacity:.45;cursor:default}
+.ghost{background:transparent}
+.primary{background:#145079;border-color:#2a77ab}
+.primary:hover{background:#1a6293}
+.stage{grid-column:1;grid-row:2;position:relative;min-width:0;min-height:0;overflow:hidden;background:#010306;touch-action:none;cursor:crosshair}
+.stage.dragging{cursor:grabbing}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#tooltip{position:absolute;pointer-events:none;background:#07111cee;border:1px solid #2a4560;border-radius:6px;padding:7px 10px;font-size:14px;line-height:1.35;white-space:nowrap;z-index:3}
+#tooltip[hidden]{display:none}
+#tooltip table{border-collapse:collapse}
+#tooltip td{padding:0 0 0 12px;font-variant-numeric:tabular-nums;text-align:right}
+#tooltip td:first-child{padding-left:0;text-align:left;color:var(--muted)}
+#tooltip .tot td{color:var(--text);border-top:1px solid #2a4560}
+#tooltip .head{margin-bottom:4px}
+#tooltip sup,.hint sup{font-size:14px;line-height:0}
+.zoombtns{position:absolute;right:10px;top:8px;display:flex;gap:4px;z-index:2}
+.zoombtns button{background:#07111ccc;padding:2px 9px}
+.transport{grid-column:1;grid-row:3;display:flex;align-items:center;gap:12px;padding:0 14px;border-top:1px solid var(--line);background:#050c14;min-width:0}
+#play{width:42px;height:34px;padding:0;flex:none}
+#tslider{flex:1;min-width:60px;accent-color:var(--gold)}
+#clock{font-variant-numeric:tabular-nums;white-space:nowrap;min-width:150px;text-align:right;color:#e9f2fb}
+.side{grid-column:2;grid-row:2/4;border-left:1px solid var(--line);background:var(--panel);overflow-y:auto;overflow-x:hidden;padding:2px 16px 14px;min-height:0}
+.side h3{margin:13px 0 6px;font-size:14px;letter-spacing:.12em;text-transform:uppercase;color:#6f8aa5;font-weight:600}
+.side select{width:100%}
+.dirbox{display:flex;align-items:center;gap:12px;margin-top:8px}
+.dirbox.off{opacity:.5}
+#dial{width:112px;height:112px;flex:none;cursor:pointer;touch-action:none}
+.dirctl{display:grid;gap:6px;min-width:0}
+#dirlabel{font-variant-numeric:tabular-nums;font-size:16px}
+.dirctl .btns{display:flex;gap:6px}
+.orders{display:grid;gap:3px}
+.orders label,.chk{display:flex;align-items:center;gap:8px;cursor:pointer}
+.orders label.off{opacity:.4;cursor:default}
+input[type=checkbox]{accent-color:var(--accent);width:17px;height:17px;margin:0}
+.orders b{display:inline-block;min-width:26px;font-weight:600}
+.orders span{color:var(--muted)}
+.seg{display:grid;grid-template-columns:1fr 1fr;border:1px solid #23405a;border-radius:6px;overflow:hidden}
+.seg button{border:0;border-radius:0;background:transparent;padding:6px 4px;color:var(--muted)}
+.seg button+button{border-left:1px solid #23405a}
+.seg button.active{background:#145079;color:var(--text)}
+.row{display:flex;align-items:center;gap:8px;margin:7px 0}
+.row select{width:auto}
+.row .grow{flex:1}
+.row button{padding:3px 9px}
+.hint{display:block;color:var(--muted);font-size:14px;margin:4px 0}
+#about{position:absolute;inset:0;z-index:4;display:grid;place-items:center;background:#010408b0}
+#about[hidden]{display:none}
+.card{max-width:min(560px,92%);max-height:92%;overflow:auto;padding:16px 20px;background:var(--panel2);border:1px solid #2a4560;border-radius:10px}
+.card h2{margin:0 0 8px;font-size:18px}
+.card p{margin:8px 0;color:var(--muted)}
+.card p strong{color:var(--text);font-weight:600}
+.card .keys{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;margin:10px 0;color:var(--muted)}
+.card .keys b{color:var(--text);font-weight:600}
+@media (max-width:760px){#app{grid-template-columns:minmax(0,1fr) 230px}#clock{min-width:0}.brand .long{display:none}}
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="topbar">
+    <div class="brand"><span class="dot"></span><strong id="title">What an optical module sees</strong></div>
+    <output id="status" role="status" aria-live="polite">Reading data…</output>
+    <div class="actions">
+      <button id="aboutbtn" class="ghost" title="About this map and the keys (H)">?</button>
+      <button id="fullscreen" class="ghost" title="Full screen (F)">⤢</button>
+    </div>
+  </header>
+  <div id="stage" class="stage">
+    <canvas id="map"></canvas>
+    <div class="zoombtns"><button id="zoomin" title="Zoom in (+)">+</button><button id="zoomout" title="Zoom out (−)">−</button><button id="reset" title="Show the whole map (R or double-click)">Reset</button></div>
+    <div id="tooltip" hidden></div>
+    <div id="about" hidden><div class="card">
+      <h2 id="about-title">What an optical module sees</h2>
+      <p>The signal of an optical module is Q<sub>d</sub> = ⟨d|G|q⟩. The map shows ⟨d|G: a source of light placed in a cell at position <strong>y</strong> gives, on average, the coloured amount of photoelectrons in the module at the centre. The module looks down, along −z.</p>
+      <p>Orders: <strong>0</strong> direct light, <strong>1</strong> one scattering, <strong>≥2</strong> two or more. <strong>Share of total</strong> colours the fraction of the ticked orders in the sum of all orders.</p>
+      <p>Time: <strong>delay after t₀</strong> shows one time bin counted from the earliest possible arrival t₀ at each cell; <strong>time since emission</strong> shows, in each cell, the bin that contains the time T after the flash.</p>
+      <div class="keys"><b>Wheel, drag</b><span>zoom and pan the map; double-click resets</span><b>Space</b><span>play or pause the time</span><b>← →</b><span>step in time</span><b>↑ ↓</b><span>turn the track direction</span><b>0 1 2</b><span>tick or untick an order</span><b>S</b><span>light or share of total</span><b>L</b><span>lock the colour range</span><b>F</b><span>full screen</span></div>
+      <p id="notes"></p>
+      <button id="aboutclose" class="primary">Close</button>
+    </div></div>
+  </div>
+  <div class="transport">
+    <button id="play" class="primary" title="Play or pause (Space)">▶</button>
+    <input id="tslider" type="range" min="0" max="1" step="1" value="0" aria-label="Time">
+    <output id="clock">all times</output>
+  </div>
+  <aside class="side">
+    <h3>Source</h3>
+    <select id="source" aria-label="Source"></select>
+    <div id="dirbox" class="dirbox">
+      <canvas id="dial" title="Click or drag to turn the track"></canvas>
+      <div class="dirctl">
+        <span class="hint">track direction</span>
+        <output id="dirlabel">—</output>
+        <div class="btns"><button id="dirprev" title="Turn clockwise (↓)">↻</button><button id="dirnext" title="Turn anticlockwise (↑)">↺</button></div>
+      </div>
+    </div>
+    <h3>Scattering orders</h3>
+    <div id="orders" class="orders"></div>
+    <h3>Colour shows</h3>
+    <div class="seg"><button data-show="amount" class="active" title="Detected light (S)">Light</button><button data-show="share" title="Share of the ticked orders in the total (S)">Share of total</button></div>
+    <h3>Time</h3>
+    <select id="tmode" aria-label="Time mode">
+      <option value="all">All times</option>
+      <option value="delay">Delay after t₀</option>
+      <option value="abs">Time since emission</option>
+    </select>
+    <span id="timehint" class="hint"></span>
+    <h3>Colour range</h3>
+    <div class="row"><select id="span" aria-label="Span in decades"><option>3</option><option>4</option><option>5</option><option selected>6</option><option>7</option><option>8</option><option>10</option><option>12</option></select><span class="grow">decades</span><button id="rup" title="Shift the range up one decade">▲</button><button id="rdown" title="Shift the range down one decade">▼</button></div>
+    <label class="chk"><input type="checkbox" id="lock"> lock range (L)</label>
+    <span id="rangeinfo" class="hint"></span>
+  </aside>
+</div>
+<script id="data" type="application/json">/*DATA*/</script>
+<script>
+(() => {
+'use strict';
+const $ = id => document.getElementById(id);
+const statusEl = $('status');
+function fail(msg) { statusEl.textContent = msg; statusEl.classList.add('error'); }
+
+// ---------- data ----------
+let D = null;
+{
+  const raw = $('data').textContent.trim();
+  if (!raw || raw === '/*' + 'DATA*/') { fail('No data in this page: build it with the data step.'); return; }
+  try { D = JSON.parse(raw); } catch (e) { fail('Cannot read the embedded data: ' + e.message); return; }
+}
+if (!D.sources || !D.sources.length) { fail('The data contain no sources.'); return; }
+
+const LITTLE = new Uint8Array(new Uint16Array([1]).buffer)[0] === 1;
+function bytes(b64) {
+  const s = atob(b64), n = s.length, u = new Uint8Array(n);
+  for (let i = 0; i < n; i++) u[i] = s.charCodeAt(i);
+  return u;
+}
+function f32(b64) {
+  const u = bytes(b64), n = u.length >> 2;
+  if (LITTLE) return new Float32Array(u.buffer, 0, n);
+  const dv = new DataView(u.buffer), a = new Float32Array(n);
+  for (let i = 0; i < n; i++) a[i] = dv.getFloat32(4 * i, true);
+  return a;
+}
+function u16(b64) {
+  const u = bytes(b64), n = u.length >> 1;
+  if (LITTLE) return new Uint16Array(u.buffer, 0, n);
+  const dv = new DataView(u.buffer), a = new Uint16Array(n);
+  for (let i = 0; i < n; i++) a[i] = dv.getUint16(2 * i, true);
+  return a;
+}
+function logLut(lo, hi, nanCode) {
+  const L = new Float32Array(65536), step = (hi - lo) / 65535;
+  for (let q = 1; q < 65536; q++) L[q] = Math.pow(10, lo + q * step);
+  L[0] = 0;
+  if (nanCode != null && nanCode >= 0 && nanCode < 65536) L[nanCode] = NaN;
+  return L;
+}
+const lutCache = new Map();
+function lutFor(lo, hi, nan) {
+  const k = lo + ',' + hi + ',' + nan;
+  if (!lutCache.has(k)) lutCache.set(k, logLut(lo, hi, nan));
+  return lutCache.get(k);
+}
+const ORDER_RE = /^\d+$/;
+const ORDER_NAME = { '0': '0', '1': '1', '2': '≥2' };
+const ORDER_TEXT = { '0': 'direct', '1': 'one scattering', '2': 'two or more' };
+const oname = o => ORDER_NAME[o] || o;
+
+function gridOf(g) {
+  const X = g.x_m, Z = g.z_m, nx = X.length, nz = Z.length;
+  const dx = nx > 1 ? (X[nx - 1] - X[0]) / (nx - 1) : 1, dz = nz > 1 ? (Z[nz - 1] - Z[0]) / (nz - 1) : 1;
+  return { X, Z, nx, nz, n: nx * nz, x0: X[0], z0: Z[0], dx, dz,
+    xmin: Math.min(X[0], X[nx - 1]) - Math.abs(dx) / 2, xmax: Math.max(X[0], X[nx - 1]) + Math.abs(dx) / 2,
+    zmin: Math.min(Z[0], Z[nz - 1]) - Math.abs(dz) / 2, zmax: Math.max(Z[0], Z[nz - 1]) + Math.abs(dz) / 2 };
+}
+const binNs = s => (s.time && s.time.bin_ns) || D.bin_ns || 5;
+
+function prep(s) {
+  if (s._c) return s._c;
+  const g = gridOf(s.grid || D.grid);
+  const c = { g, charge: {}, orders: [], warn: '' };
+  const grp = s.charge || {};
+  const dtype = grp.dtype || s.charge_dtype || 'float32';
+  for (const o of Object.keys(grp).filter(k => ORDER_RE.test(k)).sort((a, b) => a - b)) {
+    let a;
+    if (dtype === 'uint16log') {
+      const lo = grp.lo ?? s.charge_lo, hi = grp.hi ?? s.charge_hi;
+      const nan = grp.nan_code ?? s.nan_code;
+      const L = lutFor(lo, hi, nan), q = u16(grp[o]);
+      a = new Float32Array(q.length);
+      for (let i = 0; i < q.length; i++) a[i] = L[q[i]];
+    } else a = f32(grp[o]);
+    if (a.length !== g.n) c.warn = 'array size does not match the grid';
+    c.charge[o] = a; c.orders.push(o);
+  }
+  const t = s.time;
+  if (t && t.t0_ns && t.bins) {
+    c.t0 = f32(t.t0_ns); c.nb = t.nbins; c.bw = binNs(s); c.bins = {};
+    for (const o of Object.keys(t.bins).filter(k => ORDER_RE.test(k))) {
+      c.bins[o] = u16(t.bins[o]);
+      if (c.bins[o].length !== g.n * c.nb) c.warn = 'time bins do not match the grid';
+    }
+    c.lut = lutFor(t.lo, t.hi, t.nan_code);
+    let m = 0;
+    for (let i = 0; i < c.t0.length; i++) if (c.t0[i] > m) m = c.t0[i];
+    c.tmax = Math.ceil(m + c.nb * c.bw);
+  }
+  c.img = document.createElement('canvas'); c.img.width = g.nx; c.img.height = g.nz;
+  c.ictx = c.img.getContext('2d'); c.idata = c.ictx.createImageData(g.nx, g.nz);
+  s._c = c;
+  return c;
+}
+
+// ---------- sources ----------
+const SRC = D.sources;
+const isoIdx = [], dirIdx = [];
+SRC.forEach((s, i) => (s.direction ? dirIdx : isoIdx).push(i));
+const phiOf = s => { const d = s.direction; let p = Math.atan2(d[2], d[0]) * 180 / Math.PI; return p < 0 ? p + 360 : p; };
+dirIdx.sort((a, b) => phiOf(SRC[a]) - phiOf(SRC[b]));
+const allOrders = [...new Set(SRC.flatMap(s => Object.keys(s.charge || {}).filter(k => ORDER_RE.test(k))))].sort((a, b) => a - b);
+const EXT = SRC.reduce((e, s) => {
+  const g = gridOf(s.grid || D.grid);
+  return { xmin: Math.min(e.xmin, g.xmin), xmax: Math.max(e.xmax, g.xmax), zmin: Math.min(e.zmin, g.zmin), zmax: Math.max(e.zmax, g.zmax) };
+}, { xmin: Infinity, xmax: -Infinity, zmin: Infinity, zmax: -Infinity });
+// deepest zoom: the frame still spans about eight of the finest cells
+const MAXZOOM = Math.max(2, Math.min(EXT.xmax - EXT.xmin, EXT.zmax - EXT.zmin) / (8 * Math.min(...SRC.map(s => { const g = gridOf(s.grid || D.grid); return Math.min(Math.abs(g.dx), Math.abs(g.dz)); }))));
+const OM = D.om || {};
+const omR = OM.radius_m || 0.216, omAxis = OM.axis || [0, 0, -1];
+
+const state = {
+  src: isoIdx.length ? isoIdx[0] : dirIdx[0], dir: 0,
+  orders: new Set(allOrders), show: 'amount', tmode: 'all', k: 0, T: 0,
+  span: 6, top: 0, lock: false, playing: false,
+  view: { cx: (EXT.xmin + EXT.xmax) / 2, cz: (EXT.zmin + EXT.zmax) / 2, zoom: 1 }
+};
+if (state.src === dirIdx[0]) state.dir = 0;
+
+const sel = $('source');
+for (const i of isoIdx) sel.add(new Option(SRC[i].label || SRC[i].key, 'i' + i));
+if (dirIdx.length) {
+  const l0 = SRC[dirIdx[0]].label || 'Directional step';
+  sel.add(new Option(l0.split(',')[0], 'dir'));
+}
+const cur = () => SRC[state.src];
+const isDir = () => !!cur().direction;
+
+$('title').textContent = D.title || 'What an optical module sees';
+$('about-title').textContent = D.title || 'What an optical module sees';
+document.title = D.title || document.title;
+$('notes').textContent = D.notes || '';
+
+// ---------- orders UI ----------
+const ordersEl = $('orders');
+for (const o of allOrders) {
+  const lab = document.createElement('label');
+  lab.innerHTML = `<input type="checkbox" checked data-o="${o}"><b>${oname(o)}</b><span>${ORDER_TEXT[o] || ''}</span>`;
+  ordersEl.appendChild(lab);
+}
+ordersEl.addEventListener('change', e => {
+  const o = e.target.dataset.o; if (o == null) return;
+  e.target.checked ? state.orders.add(o) : state.orders.delete(o);
+  render();
+});
+
+// ---------- colour ramps ----------
+function hex(h) { return [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)); }
+function makeRamp(stops, start) {
+  const S = stops.map(hex), out = new Uint8ClampedArray(256 * 3);
+  for (let i = 0; i < 256; i++) {
+    const t = (start + (1 - start) * i / 255) * (S.length - 1), j = Math.min(S.length - 2, Math.floor(t)), f = t - j;
+    for (let c = 0; c < 3; c++) out[3 * i + c] = S[j][c] + (S[j + 1][c] - S[j][c]) * f;
+  }
+  return out;
+}
+const MAGMA = makeRamp(['#000004', '#1c1044', '#4f127b', '#812581', '#b5367a', '#e55964', '#fb8761', '#fec287', '#fcfdbf'], 0.1);
+const VIRIDIS = makeRamp(['#440154', '#482878', '#3e4989', '#31688e', '#26828e', '#1f9e89', '#35b779', '#6ece58', '#b5de2b', '#fde725'], 0);
+const NAN_RGB = [26, 39, 56];
+
+// ---------- frames ----------
+const tmpArr = {};
+function arr(name, n) { let a = tmpArr[name]; if (!a || a.length !== n) a = tmpArr[name] = new Float32Array(n); return a; }
+const effMode = c => (c.t0 ? state.tmode : 'all');
+
+function orderFrame(c, o, mode, k, T) {
+  const ch = c.charge[o];
+  if (mode === 'all') return ch;
+  const n = c.g.n, out = arr('o' + o, n), bins = c.bins[o], nb = c.nb, L = c.lut;
+  if (!bins) { for (let i = 0; i < n; i++) out[i] = ch[i] === ch[i] ? 0 : NaN; return out; }
+  if (mode === 'delay') {
+    for (let i = 0; i < n; i++) out[i] = ch[i] === ch[i] ? L[bins[i * nb + k]] : NaN;
+  } else {
+    const t0 = c.t0, bw = c.bw;
+    for (let i = 0; i < n; i++) {
+      if (ch[i] !== ch[i]) { out[i] = NaN; continue; }
+      const tt = t0[i];
+      if (tt !== tt) { out[i] = 0; continue; }
+      const kk = Math.floor((T - tt) / bw);
+      out[i] = kk >= 0 && kk < nb ? L[bins[i * nb + kk]] : 0;
+    }
+  }
+  return out;
+}
+function sumFrame(c, mode, k, T, which) {
+  const n = c.g.n, F = {}, s = arr('sel', n), t = arr('tot', n);
+  s.fill(0); t.fill(0);
+  for (const o of c.orders) {
+    const a = F[o] = orderFrame(c, o, mode, k, T), on = which.has(o);
+    for (let i = 0; i < n; i++) { const v = a[i]; t[i] += v; if (on) s[i] += v; }
+  }
+  return { F, sel: s, tot: t };
+}
+let FR = null;
+function computeFrame() {
+  const c = prep(cur());
+  FR = sumFrame(c, effMode(c), state.k, state.T, state.orders);
+  FR.c = c;
+}
+
+// visible cell range of a grid for the current view
+function visRange(g) {
+  const hw = L.fw / 2 / L.s, hh = L.fh / 2 / L.s, v = state.view;
+  const ix = [(v.cx - hw - g.x0) / g.dx, (v.cx + hw - g.x0) / g.dx], iz = [(v.cz - hh - g.z0) / g.dz, (v.cz + hh - g.z0) / g.dz];
+  const cl = (a, n) => [Math.max(0, Math.floor(Math.min(...a))), Math.min(n - 1, Math.ceil(Math.max(...a)))];
+  return [cl(ix, g.nx), cl(iz, g.nz)];
+}
+function p999(a, g) {
+  const [[x0, x1], [z0, z1]] = visRange(g), vals = [];
+  for (let iz = z0; iz <= z1; iz++) for (let ix = x0; ix <= x1; ix++) { const v = a[iz * g.nx + ix]; if (v > 0) vals.push(v); }
+  if (!vals.length) return null;
+  const f = Float32Array.from(vals).sort();
+  return Math.log10(f[Math.min(f.length - 1, Math.floor(0.999 * (f.length - 1)))]);
+}
+function updateRange() {
+  if (state.lock) return;
+  const t = p999(FR.sel, FR.c.g);
+  if (t != null && isFinite(t)) state.top = t;
+}
+// colour range covering every frame of the animation (used when play starts unlocked)
+function animationTop() {
+  const c = FR.c, mode = effMode(c);
+  let best = -Infinity;
+  if (mode === 'delay') for (let k = 0; k < c.nb; k++) { const t = p999(sumFrame(c, mode, k, 0, state.orders).sel, c.g); if (t != null) best = Math.max(best, t); }
+  else if (mode === 'abs') for (let j = 0; j <= 60; j++) { const t = p999(sumFrame(c, mode, 0, c.tmax * j / 60, state.orders).sel, c.g); if (t != null) best = Math.max(best, t); }
+  return isFinite(best) ? best : null;
+}
+
+function paint() {
+  const c = FR.c, g = c.g, d = c.idata.data, s = FR.sel, tot = FR.tot;
+  const share = state.show === 'share', lo = state.top - state.span, inv = 1 / state.span;
+  const ramp = share ? VIRIDIS : MAGMA;
+  for (let iz = 0; iz < g.nz; iz++) {
+    const py = g.dz > 0 ? g.nz - 1 - iz : iz;
+    for (let ix = 0; ix < g.nx; ix++) {
+      const i = iz * g.nx + ix, px = g.dx > 0 ? ix : g.nx - 1 - ix, p = (py * g.nx + px) * 4;
+      let v = s[i], t;
+      if (share) { const T = tot[i]; v = T > 0 ? v / T : (T === T ? -1 : NaN); }
+      if (v !== v) { d[p] = NAN_RGB[0]; d[p + 1] = NAN_RGB[1]; d[p + 2] = NAN_RGB[2]; d[p + 3] = 255; continue; }
+      if (share) { if (v < 0) { d[p + 3] = 0; continue; } t = v; }
+      else { if (!(v > 0)) { d[p + 3] = 0; continue; } t = (Math.log10(v) - lo) * inv; }
+      const j = 3 * Math.round(255 * (t < 0 ? 0 : t > 1 ? 1 : t));
+      d[p] = ramp[j]; d[p + 1] = ramp[j + 1]; d[p + 2] = ramp[j + 2]; d[p + 3] = 255;
+    }
+  }
+  c.ictx.putImageData(c.idata, 0, 0);
+}
+
+// ---------- layout and drawing ----------
+const stage = $('stage'), cv = $('map'), ctx = cv.getContext('2d');
+const FONT = 'Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif';
+const M = { l: 60, r: 120, t: 46, b: 50 };
+let L = { W: 0, H: 0, fx: 0, fy: 0, fw: 1, fh: 1, s0: 1, s: 1 };
+function layout() {
+  const dpr = window.devicePixelRatio || 1, W = stage.clientWidth, H = stage.clientHeight;
+  cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const aw = Math.max(50, W - M.l - M.r), ah = Math.max(50, H - M.t - M.b);
+  const ew = EXT.xmax - EXT.xmin, eh = EXT.zmax - EXT.zmin, s0 = Math.min(aw / ew, ah / eh);
+  const fw = ew * s0, fh = eh * s0;
+  L = { W, H, fw, fh, s0, s: s0 * state.view.zoom, fx: M.l + (aw - fw) / 2, fy: M.t + (ah - fh) / 2 };
+}
+const sx = x => L.fx + L.fw / 2 + (x - state.view.cx) * L.s;
+const sz = z => L.fy + L.fh / 2 - (z - state.view.cz) * L.s;
+const wx = X => state.view.cx + (X - L.fx - L.fw / 2) / L.s;
+const wz = Y => state.view.cz - (Y - L.fy - L.fh / 2) / L.s;
+
+function clampView() {
+  const v = state.view;
+  v.zoom = Math.min(MAXZOOM, Math.max(1, v.zoom)); L.s = L.s0 * v.zoom;
+  const hw = L.fw / 2 / L.s, hh = L.fh / 2 / L.s;
+  v.cx = Math.min(EXT.xmax - hw, Math.max(EXT.xmin + hw, v.cx));
+  v.cz = Math.min(EXT.zmax - hh, Math.max(EXT.zmin + hh, v.cz));
+}
+
+function supParts(str) {
+  const parts = [], re = /\^\{?(−?-?[0-9.]+)\}?/g; let last = 0, m;
+  while ((m = re.exec(str))) { if (m.index > last) parts.push([str.slice(last, m.index), 0]); parts.push([m[1].replace('-', '−'), 1]); last = re.lastIndex; }
+  if (last < str.length) parts.push([str.slice(last), 0]);
+  return parts;
+}
+function supText(str, x, y, size, align, halo) {
+  const parts = supParts(str), ss = Math.max(14, Math.round(size * 0.82));
+  let w = 0;
+  for (const [t, sp] of parts) { ctx.font = `${sp ? ss : size}px ${FONT}`; w += ctx.measureText(t).width; }
+  let X = align === 'right' ? x - w : align === 'center' ? x - w / 2 : x;
+  ctx.textAlign = 'left';
+  for (const [t, sp] of parts) {
+    ctx.font = `${sp ? ss : size}px ${FONT}`;
+    const Y = sp ? y - size * 0.42 : y;
+    if (halo) { ctx.lineWidth = 3.5; ctx.lineJoin = 'round'; ctx.strokeStyle = '#010306'; ctx.strokeText(t, X, Y); }
+    ctx.fillText(t, X, Y);
+    X += ctx.measureText(t).width;
+  }
+  return w;
+}
+function supHTML(str) { return supParts(str).map(([t, s]) => (s ? `<sup>${t}</sup>` : t.replace(/&/g, '&amp;').replace(/</g, '&lt;'))).join(''); }
+function niceStep(r, n) {
+  const raw = r / n, p = Math.pow(10, Math.floor(Math.log10(raw))), f = raw / p;
+  return (f < 1.5 ? 1 : f < 3.5 ? 2 : f < 7.5 ? 5 : 10) * p;
+}
+const fmtNum = v => { const s = (+v.toFixed(6)).toString(); return s.replace('-', '−'); };
+
+function unitLabel() {
+  if (state.show === 'share') return 'share of total';
+  const s = cur(), u = s.unit || D.unit || '';
+  const m = effMode(FR.c);
+  return m === 'all' ? u : `${u}, per ${FR.c.bw} ns bin`;
+}
+
+function draw() {
+  if (!FR) return;
+  const { W, H, fx, fy, fw, fh } = L, c = FR.c, g = c.g;
+  ctx.clearRect(0, 0, W, H);
+  ctx.fillStyle = '#010306'; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = '#03070d'; ctx.fillRect(fx, fy, fw, fh);
+  ctx.save();
+  ctx.beginPath(); ctx.rect(fx, fy, fw, fh); ctx.clip();
+  ctx.imageSmoothingEnabled = false;
+  const X0 = sx(g.xmin), X1 = sx(g.xmax), Z1 = sz(g.zmax), Z0 = sz(g.zmin);
+  ctx.drawImage(c.img, X0, Z1, X1 - X0, Z0 - Z1);
+  // distance rings
+  const ox = sx(0), oz = sz(0), hw = fw / 2 / L.s;
+  const rings = [100, 50, 20].concat(hw < 45 ? [10, 5] : []).concat(hw < 9 ? [2, 1] : []);
+  ctx.setLineDash([5, 6]); ctx.lineWidth = 1.2; ctx.strokeStyle = 'rgba(220,235,250,.42)';
+  for (const R of rings) { ctx.beginPath(); ctx.arc(ox, oz, R * L.s, 0, 2 * Math.PI); ctx.stroke(); }
+  ctx.setLineDash([]);
+  ctx.fillStyle = 'rgba(230,240,250,.85)'; ctx.textBaseline = 'middle';
+  for (const R of rings) {
+    const a = -Math.PI / 4, X = ox + R * L.s * Math.cos(a), Y = oz + R * L.s * Math.sin(a);
+    if (X > fx + 20 && X < fx + fw - 30 && Y > fy + 12 && Y < fy + fh - 12) supText(R + ' m', X + 4, Y - 9, 14, 'left', true);
+  }
+  // optical module and its axis
+  const rpx = Math.max(5, omR * L.s);
+  ctx.beginPath(); ctx.arc(ox, oz, rpx, 0, 2 * Math.PI);
+  ctx.fillStyle = '#0b2235'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#ffffff'; ctx.stroke();
+  const ax = omAxis[0], az = omAxis[2], an = Math.hypot(ax, az) || 1, ux = ax / an, uy = -az / an, len = rpx + 24;
+  ctx.strokeStyle = ctx.fillStyle = '#5cc6ff'; ctx.lineWidth = 2.5;
+  ctx.beginPath(); ctx.moveTo(ox + ux * rpx, oz + uy * rpx); ctx.lineTo(ox + ux * len, oz + uy * len); ctx.stroke();
+  arrowHead(ox + ux * (len + 6), oz + uy * (len + 6), ux, uy, 10);
+  ctx.fillStyle = '#ffffff'; supText('OM', ox + rpx + 7, oz - rpx - 8, 15, 'left', true);
+  ctx.restore();
+  ctx.lineWidth = 1; ctx.strokeStyle = '#2a4560'; ctx.strokeRect(fx + .5, fy + .5, fw - 1, fh - 1);
+  drawAxes(); drawColourBar(); drawGlyph();
+}
+function arrowHead(x, y, ux, uy, sz) {
+  ctx.beginPath(); ctx.moveTo(x, y);
+  ctx.lineTo(x - ux * sz - uy * sz * .55, y - uy * sz + ux * sz * .55);
+  ctx.lineTo(x - ux * sz + uy * sz * .55, y - uy * sz - ux * sz * .55);
+  ctx.closePath(); ctx.fill();
+}
+function drawAxes() {
+  const { fx, fy, fw, fh } = L;
+  const xl = wx(fx), xr = wx(fx + fw), zb = wz(fy + fh), zt = wz(fy);
+  ctx.fillStyle = '#b4c6d8'; ctx.strokeStyle = '#4a6580'; ctx.lineWidth = 1; ctx.textBaseline = 'top';
+  let st = niceStep(xr - xl, fw / 90);
+  for (let v = Math.ceil(xl / st) * st; v <= xr + 1e-9; v += st) {
+    const X = sx(v); ctx.beginPath(); ctx.moveTo(X, fy + fh); ctx.lineTo(X, fy + fh + 5); ctx.stroke();
+    supText(fmtNum(v), X, fy + fh + 8, 15, 'center');
+  }
+  supText('x, m', fx + fw, fy + fh + 28, 15, 'right');
+  ctx.textBaseline = 'middle';
+  st = niceStep(zt - zb, fh / 70);
+  for (let v = Math.ceil(zb / st) * st; v <= zt + 1e-9; v += st) {
+    const Y = sz(v); ctx.beginPath(); ctx.moveTo(fx - 5, Y); ctx.lineTo(fx, Y); ctx.stroke();
+    supText(fmtNum(v), fx - 8, Y, 15, 'right');
+  }
+  ctx.save(); ctx.translate(16, fy + 20); ctx.rotate(-Math.PI / 2); supText('z, m', 0, 0, 15, 'right'); ctx.restore();
+}
+function drawColourBar() {
+  const { fx, fy, fw, fh } = L, bx = fx + fw + 16, bw = 16, by = fy, bh = fh;
+  const share = state.show === 'share', ramp = share ? VIRIDIS : MAGMA;
+  for (let y = 0; y < bh; y++) {
+    const j = 3 * Math.round(255 * (1 - y / (bh - 1)));
+    ctx.fillStyle = `rgb(${ramp[j]},${ramp[j + 1]},${ramp[j + 2]})`; ctx.fillRect(bx, by + y, bw, 1.5);
+  }
+  ctx.strokeStyle = '#2a4560'; ctx.strokeRect(bx + .5, by + .5, bw - 1, bh - 1);
+  ctx.fillStyle = '#dbe7f3'; ctx.strokeStyle = '#8299b1'; ctx.textBaseline = 'middle';
+  let wmax = 0;
+  const tick = (f, label) => {
+    const Y = by + bh * (1 - f);
+    ctx.beginPath(); ctx.moveTo(bx + bw, Y); ctx.lineTo(bx + bw + 5, Y); ctx.stroke();
+    wmax = Math.max(wmax, supText(label, bx + bw + 8, Y, 16, 'left'));
+  };
+  if (share) for (let p = 0; p <= 100; p += 25) tick(p / 100, p + ' %');
+  else {
+    const lo = state.top - state.span, hi = state.top;
+    const every = state.span > 8 ? 2 : 1;
+    for (let e = Math.ceil(lo); e <= Math.floor(hi); e++) if (e % every === 0) tick((e - lo) / state.span, e === 0 ? '1' : e === 1 ? '10' : '10^' + e);
+  }
+  ctx.save(); ctx.fillStyle = '#b4c6d8';
+  ctx.translate(Math.min(L.W - 8, bx + bw + 12 + Math.max(wmax, 30) + 12), by + bh / 2); ctx.rotate(-Math.PI / 2);
+  ctx.textBaseline = 'bottom'; supText(unitLabel(), 0, 0, 15, 'center'); ctx.restore();
+}
+function drawGlyph() {
+  const s = cur(), x = L.fx + 10, y = L.fy + 10, w = 104, h = 104;
+  ctx.fillStyle = 'rgba(7,17,28,.82)'; ctx.fillRect(x, y, w, h);
+  ctx.strokeStyle = '#2a4560'; ctx.lineWidth = 1; ctx.strokeRect(x + .5, y + .5, w - 1, h - 1);
+  const cx = x + w / 2, cy = y + 44;
+  if (!s.direction) {
+    ctx.strokeStyle = '#f5c875'; ctx.lineWidth = 2;
+    for (let a = 0; a < 8; a++) { const u = Math.cos(a * Math.PI / 4), v = Math.sin(a * Math.PI / 4); ctx.beginPath(); ctx.moveTo(cx + 9 * u, cy + 9 * v); ctx.lineTo(cx + 26 * u, cy + 26 * v); ctx.stroke(); }
+    ctx.fillStyle = '#fff6dc'; ctx.beginPath(); ctx.arc(cx, cy, 5, 0, 2 * Math.PI); ctx.fill();
+    ctx.fillStyle = '#dbe7f3'; ctx.textBaseline = 'alphabetic'; supText('flash', cx, y + h - 10, 15, 'center');
+    return;
+  }
+  const d = s.direction, n = Math.hypot(d[0], d[2]) || 1, ux = d[0] / n, uy = -d[2] / n;
+  const th = (s.cone_deg || 41) * Math.PI / 180;
+  ctx.strokeStyle = 'rgba(245,200,117,.75)'; ctx.lineWidth = 1.5; ctx.setLineDash([4, 3]);
+  for (const sg of [1, -1]) {
+    const c = Math.cos(sg * th), sn = Math.sin(sg * th), vx = ux * c - uy * sn, vy = ux * sn + uy * c;
+    ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + vx * 34, cy + vy * 34); ctx.stroke();
+  }
+  ctx.setLineDash([]);
+  ctx.strokeStyle = ctx.fillStyle = '#5cc6ff'; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(cx - ux * 26, cy - uy * 26); ctx.lineTo(cx + ux * 22, cy + uy * 22); ctx.stroke();
+  arrowHead(cx + ux * 32, cy + uy * 32, ux, uy, 12);
+  ctx.fillStyle = '#dbe7f3'; ctx.textBaseline = 'alphabetic';
+  supText('track ' + fmtNum(Math.round(phiOf(s) * 10) / 10) + '°', cx, y + h - 10, 15, 'center');
+}
+
+// ---------- direction dial ----------
+const dial = $('dial'), dctx = dial.getContext('2d');
+function drawDial() {
+  const dpr = window.devicePixelRatio || 1, S = 112;
+  dial.width = S * dpr; dial.height = S * dpr; dctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  dctx.clearRect(0, 0, S, S);
+  const c = S / 2, R = 46;
+  dctx.strokeStyle = '#23405a'; dctx.lineWidth = 1.5; dctx.beginPath(); dctx.arc(c, c, R, 0, 2 * Math.PI); dctx.stroke();
+  dirIdx.forEach((i, j) => {
+    const p = phiOf(SRC[i]) * Math.PI / 180, on = isDir() && j === state.dir;
+    dctx.fillStyle = on ? '#5cc6ff' : '#6f8aa5';
+    dctx.beginPath(); dctx.arc(c + R * Math.cos(p), c - R * Math.sin(p), on ? 5 : 3, 0, 2 * Math.PI); dctx.fill();
+  });
+  dctx.fillStyle = '#dbe7f3'; dctx.beginPath(); dctx.arc(c, c, 3, 0, 2 * Math.PI); dctx.fill();
+  if (isDir()) {
+    const p = phiOf(cur()) * Math.PI / 180, ux = Math.cos(p), uy = -Math.sin(p);
+    dctx.strokeStyle = dctx.fillStyle = '#5cc6ff'; dctx.lineWidth = 3;
+    dctx.beginPath(); dctx.moveTo(c, c); dctx.lineTo(c + ux * (R - 14), c + uy * (R - 14)); dctx.stroke();
+    const x = c + ux * (R - 4), y = c + uy * (R - 4), z = 10;
+    dctx.beginPath(); dctx.moveTo(x, y); dctx.lineTo(x - ux * z - uy * z * .55, y - uy * z + ux * z * .55); dctx.lineTo(x - ux * z + uy * z * .55, y - uy * z - ux * z * .55); dctx.closePath(); dctx.fill();
+  }
+}
+function pickDial(e) {
+  if (!dirIdx.length) return;
+  const r = dial.getBoundingClientRect(), x = e.clientX - r.left - r.width / 2, y = e.clientY - r.top - r.height / 2;
+  if (Math.hypot(x, y) < 6) return;
+  const a = (Math.atan2(-y, x) * 180 / Math.PI + 360) % 360;
+  let best = 0, bd = 1e9;
+  dirIdx.forEach((i, j) => { const dd = Math.abs(((phiOf(SRC[i]) - a + 540) % 360) - 180); if (dd < bd) { bd = dd; best = j; } });
+  if (!isDir() || best !== state.dir) setDir(best);
+}
+let dialDrag = false;
+dial.addEventListener('pointerdown', e => { dialDrag = true; dial.setPointerCapture(e.pointerId); pickDial(e); });
+dial.addEventListener('pointermove', e => { if (dialDrag) pickDial(e); });
+dial.addEventListener('pointerup', () => { dialDrag = false; });
+function setDir(j) {
+  if (!dirIdx.length) return;
+  state.dir = (j + dirIdx.length) % dirIdx.length;
+  setSource(dirIdx[state.dir]);
+}
+$('dirnext').onclick = () => setDir(isDir() ? state.dir + 1 : state.dir);
+$('dirprev').onclick = () => setDir(isDir() ? state.dir - 1 : state.dir);
+
+// ---------- source and time ----------
+function setSource(i) {
+  stopPlay();
+  const unitOf = s => s.unit || D.unit || '';
+  if (unitOf(SRC[i]) !== unitOf(SRC[state.src]) && state.lock) { state.lock = false; $('lock').checked = false; }
+  state.src = i;
+  sel.value = SRC[i].direction ? 'dir' : 'i' + i;
+  const c = prep(SRC[i]);
+  ordersEl.querySelectorAll('label').forEach(l => {
+    const inp = l.querySelector('input'), has = c.orders.includes(inp.dataset.o);
+    inp.disabled = !has; l.classList.toggle('off', !has);
+  });
+  $('dirbox').classList.toggle('off', !isDir());
+  $('dirlabel').textContent = isDir() ? fmtNum(Math.round(phiOf(SRC[i]) * 10) / 10) + '°' : '—';
+  syncTime();
+  drawDial();
+  render();
+}
+sel.onchange = () => { const v = sel.value; if (v === 'dir') setDir(state.dir); else setSource(+v.slice(1)); };
+
+const tslider = $('tslider'), tmodeSel = $('tmode'), playBtn = $('play');
+function syncTime() {
+  const c = prep(cur()), has = !!c.t0;
+  tmodeSel.disabled = !has;
+  tmodeSel.value = has ? state.tmode : 'all';
+  const m = effMode(c);
+  $('timehint').innerHTML = !has ? 'No time data for this source.' : m === 'all' ? 'Light summed over all times.'
+    : m === 'delay' ? `One ${c.bw} ns bin after the first possible arrival t₀ in each cell.` : 'The bin that holds the time T after emission.';
+  if (m === 'delay') { state.k = Math.min(state.k, c.nb - 1); tslider.min = 0; tslider.max = c.nb - 1; tslider.step = 1; tslider.value = state.k; }
+  else if (m === 'abs') { state.T = Math.min(state.T, c.tmax); tslider.min = 0; tslider.max = c.tmax; tslider.step = 1; tslider.value = state.T; }
+  tslider.disabled = playBtn.disabled = m === 'all';
+  updateClock();
+}
+function updateClock() {
+  const c = FR ? FR.c : prep(cur()), m = effMode(c), ck = $('clock');
+  if (m === 'all') ck.textContent = c.t0 ? 'all times' : 'no time data';
+  else if (m === 'delay') ck.textContent = `t − t₀ = ${state.k * c.bw}–${(state.k + 1) * c.bw} ns`;
+  else ck.textContent = `T = ${Math.round(state.T)} ns`;
+}
+tmodeSel.onchange = () => { stopPlay(); state.tmode = tmodeSel.value; syncTime(); render(); };
+tslider.oninput = () => { if (effMode(FR.c) === 'delay') state.k = +tslider.value; else state.T = +tslider.value; render(); };
+function step(d) {
+  const c = FR.c, m = effMode(c);
+  if (m === 'delay') state.k = Math.max(0, Math.min(c.nb - 1, state.k + d));
+  else if (m === 'abs') state.T = Math.max(0, Math.min(c.tmax, state.T + d * c.bw));
+  else return;
+  tslider.value = m === 'delay' ? state.k : state.T;
+  render();
+}
+let raf = 0, lastTs = 0;
+function stopPlay() { state.playing = false; cancelAnimationFrame(raf); playBtn.textContent = '▶'; }
+function startPlay() {
+  const c = FR.c, m = effMode(c);
+  if (m === 'all') return;
+  if (!state.lock) { const t = animationTop(); if (t != null) state.top = t; state.lock = true; $('lock').checked = true; }
+  if (m === 'delay' && state.k >= c.nb - 1) state.k = 0;
+  if (m === 'abs' && state.T >= c.tmax) state.T = 0;
+  state.playing = true; playBtn.textContent = '❚❚'; lastTs = 0;
+  let acc = 0;
+  const tick = ts => {
+    if (!state.playing) return;
+    const dt = lastTs ? Math.min(0.1, (ts - lastTs) / 1000) : 0; lastTs = ts;
+    if (m === 'delay') { acc += dt * 10; if (acc >= 1) { const n = Math.floor(acc); acc -= n; state.k = (state.k + n) % c.nb; tslider.value = state.k; render(); } }
+    else { state.T += dt * c.tmax / 12; if (state.T > c.tmax) state.T = 0; tslider.value = state.T; render(); }
+    raf = requestAnimationFrame(tick);
+  };
+  raf = requestAnimationFrame(tick);
+}
+playBtn.onclick = () => (state.playing ? stopPlay() : startPlay());
+
+// ---------- colour range ----------
+$('span').onchange = e => { state.span = +e.target.value; render(); };
+$('lock').onchange = e => { state.lock = e.target.checked; render(); };
+const shiftRange = d => { state.top = Math.round(state.top) + d; state.lock = true; $('lock').checked = true; render(); };
+$('rup').onclick = () => shiftRange(1);
+$('rdown').onclick = () => shiftRange(-1);
+const showBtns = document.querySelectorAll('.seg button');
+function setShow(v) {
+  // all orders ticked: the share is 1 everywhere; show the scattered light instead
+  if (v === 'share' && allOrders.every(o => state.orders.has(o)) && allOrders.includes('0')) {
+    state.orders.delete('0'); const box = ordersEl.querySelector('input[data-o="0"]'); if (box) box.checked = false;
+  }
+  state.show = v; showBtns.forEach(b => b.classList.toggle('active', b.dataset.show === v)); render(); }
+showBtns.forEach(b => (b.onclick = () => setShow(b.dataset.show)));
+
+// ---------- render ----------
+function caption() {
+  const s = cur(), ord = allOrders.filter(o => state.orders.has(o) && FR.c.orders.includes(o)).map(oname);
+  const m = effMode(FR.c);
+  const t = m === 'all' ? 'all times' : m === 'delay' ? `t − t₀ = ${state.k * FR.c.bw}–${(state.k + 1) * FR.c.bw} ns` : `T = ${Math.round(state.T)} ns after emission`;
+  const what = !ord.length ? 'no order ticked' : state.show === 'share' ? `share of order ${ord.join(' + ')} in the total` : `order ${ord.join(' + ')}`;
+  return `${s.label || s.key} · ${what} · ${t}` + (FR.c.warn ? ' · ' + FR.c.warn : '');
+}
+let hoverPt = null;
+function render() {
+  computeFrame();
+  updateRange();
+  paint();
+  draw();
+  statusEl.textContent = caption(); statusEl.classList.toggle('error', !!FR.c.warn);
+  const lo = state.top - state.span;
+  $('rangeinfo').innerHTML = state.show === 'share' ? (allOrders.every(o => state.orders.has(o)) ? 'All orders ticked: the share is 100 % everywhere. Untick an order.' : 'Share runs from 0 to 100 %.')
+    : `${supHTML(fmtExp(lo))} to ${supHTML(fmtExp(state.top))}` + (state.lock ? ', locked' : ', from the 99.9th percentile of the view');
+  updateClock();
+  if (hoverPt) showTip(hoverPt.x, hoverPt.y);
+}
+function fmtExp(e) {
+  const r = Math.round(e * 10) / 10, i = Math.floor(r), m = Math.pow(10, r - i);
+  if (i === 0 || i === 1) return fmtNum(+(m * Math.pow(10, i)).toPrecision(2));
+  return (Math.abs(m - 1) < 1e-6 ? '' : m.toFixed(1) + '·') + '10^' + i;
+}
+
+// ---------- tooltip ----------
+const tip = $('tooltip');
+function fmtV(v) {
+  if (v !== v) return '—';
+  if (v === 0) return '0';
+  const a = Math.abs(v);
+  if (a >= 0.1 && a < 1000) return v.toPrecision(3);
+  const e = Math.floor(Math.log10(a)), m = v / Math.pow(10, e);
+  return m.toFixed(2) + '·10<sup>' + (e < 0 ? '−' + -e : e) + '</sup>';
+}
+function showTip(X, Y) {
+  const { fx, fy, fw, fh } = L;
+  if (X < fx || X > fx + fw || Y < fy || Y > fy + fh || !FR) { tip.hidden = true; return; }
+  const c = FR.c, g = c.g, x = wx(X), z = wz(Y);
+  const ix = Math.round((x - g.x0) / g.dx), iz = Math.round((z - g.z0) / g.dz);
+  if (ix < 0 || iz < 0 || ix >= g.nx || iz >= g.nz) { tip.hidden = true; return; }
+  const i = iz * g.nx + ix, xc = g.X[ix], zc = g.Z[iz], r = Math.hypot(xc, zc);
+  const an = Math.hypot(omAxis[0], omAxis[2]) || 1, cosA = r > 0 ? (xc * omAxis[0] + zc * omAxis[2]) / (r * an) : 1;
+  const ang = Math.acos(Math.max(-1, Math.min(1, cosA))) * 180 / Math.PI;
+  let rows = '', tot = 0, scat = 0;
+  for (const o of c.orders) {
+    const v = FR.F[o][i]; tot += v; if (o !== '0') scat += v;
+    rows += `<tr><td>order ${oname(o)}${state.orders.has(o) ? '' : ' (off)'}</td><td>${fmtV(v)}</td></tr>`;
+  }
+  rows += `<tr class="tot"><td>total</td><td>${fmtV(tot)}</td></tr>`;
+  rows += `<tr><td>scattered share</td><td>${tot > 0 ? (100 * scat / tot).toFixed(1) + ' %' : '—'}</td></tr>`;
+  const m = effMode(c);
+  if (m !== 'all') {
+    const t0 = c.t0[i];
+    rows += `<tr><td>first arrival t₀</td><td>${t0 === t0 ? t0.toFixed(1) + ' ns' : '—'}</td></tr>`;
+    if (m === 'abs' && t0 === t0) { const kk = Math.floor((state.T - t0) / c.bw); rows += `<tr><td>bin after t₀</td><td>${kk >= 0 && kk < c.nb ? kk * c.bw + '–' + (kk + 1) * c.bw + ' ns' : 'outside'}</td></tr>`; }
+  }
+  tip.innerHTML = `<div class="head">x = ${xc.toFixed(1)} m, z = ${zc.toFixed(1)} m<br>r = ${r.toFixed(1)} m, ${ang.toFixed(0)}° from the OM axis</div>`
+    + `<table>${rows}</table><div class="hint" style="margin:4px 0 0">${supHTML(unitLabel())}</div>`;
+  tip.hidden = false;
+  const tw = tip.offsetWidth, th = tip.offsetHeight;
+  let tx = X + 16, ty = Y + 16;
+  if (tx + tw > L.W - 4) tx = X - 16 - tw;
+  if (ty + th > L.H - 4) ty = Math.max(4, Y - 16 - th);
+  tip.style.left = Math.max(4, tx) + 'px'; tip.style.top = ty + 'px';
+}
+
+// ---------- zoom and pan ----------
+function zoomAt(X, Y, f) {
+  const x = wx(X), z = wz(Y), v = state.view;
+  v.zoom *= f; clampView();
+  v.cx = x - (X - L.fx - L.fw / 2) / L.s; v.cz = z + (Y - L.fy - L.fh / 2) / L.s; clampView();
+  render();
+}
+function resetView() { const v = state.view; v.zoom = 1; v.cx = (EXT.xmin + EXT.xmax) / 2; v.cz = (EXT.zmin + EXT.zmax) / 2; clampView(); render(); }
+stage.addEventListener('wheel', e => {
+  const r = cv.getBoundingClientRect(), X = e.clientX - r.left, Y = e.clientY - r.top;
+  if (X < L.fx || X > L.fx + L.fw || Y < L.fy || Y > L.fy + L.fh) return;
+  e.preventDefault();
+  const dy = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY;
+  zoomAt(X, Y, Math.exp(-dy * 0.0025));
+}, { passive: false });
+let drag = null;
+cv.addEventListener('pointerdown', e => {
+  if (e.button !== 0) return;
+  drag = { x: e.clientX, y: e.clientY, cx: state.view.cx, cz: state.view.cz };
+  cv.setPointerCapture(e.pointerId); stage.classList.add('dragging'); tip.hidden = true;
+});
+cv.addEventListener('pointermove', e => {
+  const r = cv.getBoundingClientRect(), X = e.clientX - r.left, Y = e.clientY - r.top;
+  if (drag) {
+    state.view.cx = drag.cx - (e.clientX - drag.x) / L.s; state.view.cz = drag.cz + (e.clientY - drag.y) / L.s;
+    clampView(); render(); return;
+  }
+  hoverPt = { x: X, y: Y }; showTip(X, Y);
+});
+const endDrag = () => { drag = null; stage.classList.remove('dragging'); };
+cv.addEventListener('pointerup', endDrag);
+cv.addEventListener('pointercancel', endDrag);
+cv.addEventListener('pointerleave', () => { hoverPt = null; tip.hidden = true; });
+cv.addEventListener('dblclick', resetView);
+$('reset').onclick = resetView;
+$('zoomin').onclick = () => zoomAt(L.fx + L.fw / 2, L.fy + L.fh / 2, 1.6);
+$('zoomout').onclick = () => zoomAt(L.fx + L.fw / 2, L.fy + L.fh / 2, 1 / 1.6);
+
+// ---------- misc controls and keys ----------
+const about = $('about');
+$('aboutbtn').onclick = () => { about.hidden = !about.hidden; };
+$('aboutclose').onclick = () => { about.hidden = true; };
+function toggleFull() {
+  if (document.fullscreenElement) document.exitFullscreen();
+  else if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => {});
+}
+$('fullscreen').onclick = toggleFull;
+document.addEventListener('click', e => { if (e.target.matches('button,input[type=checkbox]')) e.target.blur(); });
+document.addEventListener('keydown', e => {
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  const t = e.target, inSel = t.tagName === 'SELECT', inRange = t.type === 'range';
+  const k = e.key;
+  if (k === 'Escape') { about.hidden = true; return; }
+  if (k === ' ' && !inSel) { e.preventDefault(); state.playing ? stopPlay() : startPlay(); }
+  else if ((k === 'ArrowRight' || k === 'ArrowLeft') && !inSel && !inRange) { e.preventDefault(); step(k === 'ArrowRight' ? 1 : -1); }
+  else if ((k === 'ArrowUp' || k === 'ArrowDown') && !inSel && !inRange) { e.preventDefault(); if (dirIdx.length) setDir(isDir() ? state.dir + (k === 'ArrowUp' ? 1 : -1) : state.dir); }
+  else if (allOrders.includes(k)) { const inp = ordersEl.querySelector(`input[data-o="${k}"]`); if (inp && !inp.disabled) inp.click(); }
+  else if (k === 's' || k === 'S') setShow(state.show === 'share' ? 'amount' : 'share');
+  else if (k === 'l' || k === 'L') { const b = $('lock'); b.checked = !b.checked; state.lock = b.checked; render(); }
+  else if (k === 'f' || k === 'F') toggleFull();
+  else if (k === 'h' || k === 'H' || k === '?') about.hidden = !about.hidden;
+  else if (k === 'r' || k === 'R') resetView();
+  else if (k === '+' || k === '=') $('zoomin').click();
+  else if (k === '-' || k === '_') $('zoomout').click();
+});
+new ResizeObserver(() => { layout(); clampView(); if (FR) { render(); } }).observe(stage);
+
+layout(); clampView();
+setSource(state.src);
+})();
+</script>
+</body>
+</html>

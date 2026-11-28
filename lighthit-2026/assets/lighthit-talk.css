@@ -190,3 +190,20 @@
 .reveal .slide .lh-way .math.display { margin: 0.1rem 0; font-size: 1.3em; }
 .reveal .lh-way-mc { --lh-accent-rgb: 255 154 176; }
 .reveal .lh-way-lh { --lh-accent-rgb: 117 221 184; }
+
+/* Viewer slides: the viewer fills the slide, one short note below. */
+.reveal .lh-viewer.lh-viewer-full {
+  height: 810px;
+}
+
+.reveal .lh-viewer.lh-viewer-tab {
+  height: 740px;
+}
+
+.reveal .slide .lh-viewer-note {
+  display: block;
+  margin-top: 0.2rem;
+  font-size: 0.55em;
+  line-height: 1.3;
+  color: #b8c7d1;
+}

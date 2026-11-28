@@ -1,0 +1,32 @@
+{
+ "event": "nupropagator 0.2.2, examples/nutau_events.py --energy 2e5 --cos-zenith -0.5 --current cc --seed 2026 --n-events 50; examples/hadronize_events.py --seed 2026 (Pythia 8)",
+ "event_index": 33,
+ "energy_gev": 200000.0,
+ "x": 0.009095543998287865,
+ "y": 0.24291273205117897,
+ "vertex_m": [
+  -33.57175655256945,
+  -259.74053298611113,
+  302.13987569444436
+ ],
+ "threads": 16,
+ "tau_energy_gev": 151417.4535897642,
+ "hadrons": 25,
+ "hadron_energy_gev": 48583.48598022427,
+ "geant4_s": 169.88488500192761,
+ "steps": [
+  36284284,
+  3070,
+  2901058
+ ],
+ "tau_length_m": 27.3387692276712,
+ "cells_s": 30.28681482747197,
+ "lighthit_s": 2118.6133699361235,
+ "charge_pe_by_order": [
+  25375.612684824606,
+  6841.968538507444,
+  1421.3843308889827
+ ],
+ "active_oms": 161,
+ "peak_GB": 36.785400390625
+}
