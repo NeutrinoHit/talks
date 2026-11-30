@@ -6,8 +6,9 @@
 EXPERIMENTS is LightHit's experiments directory (its harness and inputs: the
 stored Geant4 steps of experiments/regenerate_inputs.py). Every event goes
 through EventTransport with the defaults, on the 1440 OMs of clusters 1-5;
-the laser flash through the calibration laser route. One viewer per event
-and events-viewer.html with the four Geant4 events behind one selector.
+the laser flash through the calibration laser route. One viewer per Geant4
+event and events-viewer.html with the four Geant4 events and the laser flash
+behind one selector.
 """
 import sys
 import time
@@ -42,10 +43,24 @@ for name, label in EVENTS:
     payloads.append(payload)
     write_event_viewer(payload, outdir / f"{name}-viewer.html")
     print(name, round(time.perf_counter() - began, 1), "s", flush=True)
-write_event_viewer(merge_event_viewers(*payloads), outdir / "events-viewer.html")
 flash = laser_flash()
 response = EventTransport(kernel, laser_kernel=context.laser_kernel(), threads=threads)(flash)
 label = f"Calibration laser, {LASER['wavelength_nm']:.0f} nm, 1e15 photons"
-write_event_viewer(viewer_payload(response, source=flash, event_id="laser", label=label,
-                                  detector_label=DETECTOR), outdir / "laser-viewer.html")
+payloads.append(viewer_payload(response, source=flash, event_id="laser", label=label,
+                               detector_label=DETECTOR))
+
+
+def six_digits(value):
+    """The expected pe of the viewer to 6 significant digits (keeps the page small)."""
+    if isinstance(value, float):
+        return float(f"{value:.6g}")
+    if isinstance(value, list):
+        return [six_digits(item) for item in value]
+    return value
+
+
+merged = merge_event_viewers(*payloads)
+for event in merged["events"]:
+    event["components"] = six_digits(event["components"])
+write_event_viewer(merged, outdir / "events-viewer.html")
 print("laser done", flush=True)

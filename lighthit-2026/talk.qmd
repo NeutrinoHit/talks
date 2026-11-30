@@ -5,77 +5,60 @@ institute: "JINR, Dubna"
 description: "A 30-minute talk on LightHit: the expected signal of every optical module from the radiative transfer equation instead of photon-by-photon Monte Carlo."
 ---
 
-## The question every simulation asks {#question}
+## MC. Photon by photon {#photon-mc}
 
-<iframe data-src="media/shower-viewer.html" class="lh-viewer lh-viewer-full" loading="lazy" allowfullscreen
-  title="LightHit event viewer: a synthetic shower"></iframe>
+:::: {.columns .lh-big}
+::: {.column width="50%"}
+**The usual way:**
 
-[A synthetic shower in a synthetic Baikal-like array: the expected photoelectrons (pe) of every optical module (OM) in every 5 ns bin, computed with LightHit. [Open the viewer](media/shower-viewer.html){target="_blank"}]{.lh-viewer-note}
-
-## Photon by photon {#photon-mc}
-
-:::: {.panel-tabset}
-
-### The usual way
-
-- Generate every Cherenkov photon.
-- Follow it through scattering and absorption.
-- Count the photons that hit an OM.
-
-::: {.nh-box tone="warning"}
-The cost grows with the number of photons, i.e. with the energy.
-The result is **one random sample** of hits, not the expectation.
+::: {.incremental}
+- Generate.
+- Scattering & absorption.
+- Count OM hit.
 :::
 
-### Cost
+::: {.nh-box .fragment tone="warning"}
+Just **one random sample**.
+:::
 
-One run of the NTSim photon Monte Carlo (MC), one CPU thread, Geant4 included:
+::: {.fragment}
+**Laser flash,** $10^{15}$ photons:\
+**$2.5\cdot10^5$ days** of MC.
+:::
+:::
 
-| Event | One MC run |
-|---|---:|
-| electron 10 GeV | 109 s |
-| electron 100 GeV | 955 s |
-| electron 1 TeV | 8836 s = 2.5 h |
+::: {.column width="50%"}
+::: {.fragment}
+**Cost:** NTSim MC, 1 thread.
 
-- Ten times the energy, ten times the time.
-- At 10 TeV the MC is already run with photon suppression: one photon in ten, weight 10.
-
-### Far OMs
-
-- An isotropic flash, BaikalWater at 450 nm, an OM 100 m away: $4\cdot10^{-11}$ pe per photon.
-- 1 % statistics in that OM: $10^4$ pe, i.e. $2.5\cdot10^{14}$ photons.
-- At $10^7$ photons per second: **290 days for one OM**.
-
+![](media/mc-cost.svg){width="100%" fig-alt="One photon-MC run of an electron on one CPU thread: 109 s at 10 GeV, 955 s at 100 GeV, 2.5 h at 1 TeV; each tenfold step in energy multiplies the time by 8.8 and 9.3"}
+:::
+:::
 ::::
 
-[We want the expectation directly, without sampling.]{.takeaway}
+[We want the expectation!]{.lh-want .fragment}
 
 ## Baikal water: neither clear nor foggy {#water}
 
-:::: {.panel-tabset}
+![](media/scales.svg){.nostretch width="72%" fig-alt="Absorption length 13 m, scattering length 53 m, distances 0-300 m, direction forgotten after 526 m"}
 
-### Scales
+::: {.lh-big}
+- BaikalWater, 450 nm: $\mu_a=0.076$ m$^{-1}$, $\mu_s=0.019$ m$^{-1}$, $g=0.9$ (forward).
 
-![](media/scales.svg){width="100%" fig-alt="Absorption length 13 m, scattering length 53 m, distances 0-300 m, direction forgotten after 526 m"}
+::: {.incremental}
+- **Straight lines?** At 30 m from a flash, scattered light is already 43 % of the charge.
+- **Diffusion?** It needs $\gg 526$ m; the light is absorbed long before: $\mu_a/[\mu_s(1-g)]=40$.
+:::
+:::
 
-- BaikalWater at 450 nm: $\mu_a=0.076$ m$^{-1}$, $\mu_s=0.019$ m$^{-1}$, forward scattering $g=0.9$.
-- Light reaching an OM has scattered a few times, mostly forward.
+[We must solve the full radiative transfer equation (RTE).]{.lh-want .lh-want-long .fragment}
 
-### Why not straight lines
+## LightHit rules them all {#viewer-1tev}
 
-- Straight lines only: the direct light.
-- At 30 m from a flash, scattered light is already 43 % of the charge.
-- Far away it is almost all of it.
+<iframe data-src="media/events-viewer.html" class="lh-viewer lh-viewer-full" loading="lazy" allowfullscreen
+  title="LightHit event viewer: Geant4 events of 1 TeV and a calibration laser flash"></iframe>
 
-### Why not diffusion
-
-- Diffusion needs many scatterings that forget the direction: distances $\gg 526$ m.
-- Light is absorbed long before:
-  $\mu_a/[\mu_s(1-g)]=40$.
-
-::::
-
-[We must solve the full radiative transfer equation (RTE).]{.takeaway}
+[Geant4 events of 1 TeV, laser flash of $10^{15}$ photons at 532 nm; Baikal-GVD clusters 1–5. One CPU thread: electron 1 TeV 2.1 min, laser 0.3 s. [Open the viewer](media/events-viewer.html){target="_blank"}]{.lh-viewer-note}
 
 ## The radiative transfer equation {#rte}
 
@@ -195,120 +178,39 @@ $$
 
 [Each $S$ is one scattering: the series counts the kinks of a photon path.]{.takeaway}
 
-::::
+### Detector
 
-## The whole method in one line {#one-line}
-
-:::: {.panel-tabset}
-
-### Idea
+[$Q_d$: the expected photoelectrons (pe) of optical module (OM) $d$.]{.lh-hq}
 
 ::: {.lh-big-formula}
 $$
-Q_d=\langle d\,|\,G\,|\,q\rangle
+Q_d=\langle {\color{#75ddb8}{d}}\,|\,{\color{#7cc7ff}{G}}\,|\,{\color{#ffcc8a}{q}}\rangle
 $$
 :::
 
-::: {.lh-three}
+<svg class="lh-detarrows" viewBox="0 0 1600 112" width="100%" aria-hidden="true"><g class="fragment" data-fragment-index="7" stroke="#75ddb8" fill="#75ddb8"><line x1="803" y1="6" x2="262" y2="100.4" stroke-width="5"/><polygon points="250.2,104.0 273.6,87.6 277.9,111.2" stroke="none"/></g><g class="fragment" data-fragment-index="8" stroke="#7cc7ff" fill="#7cc7ff"><line x1="898" y1="6" x2="800" y2="89.9" stroke-width="5"/><polygon points="791.5,104.0 801.4,77.1 818.4,94.1" stroke="none"/></g><g class="fragment" data-fragment-index="9" stroke="#ffcc8a" fill="#ffcc8a"><line x1="989" y1="6" x2="1338" y2="98.6" stroke-width="5"/><polygon points="1349.6,104.0 1321.3,108.5 1327.8,85.4" stroke="none"/></g></svg>
 
-::: {.lh-q}
+::: {.lh-three .lh-arrows}
+::: {.lh-d .fragment data-fragment-index="7"}
+**$\langle d|$ detector**
+
+The OM: position, orientation, area, efficiency, angular acceptance, time bins.
+:::
+
+::: {.lh-g .fragment data-fragment-index="8"}
+**$G$ propagator**
+
+Only the water: $v_g$, $\mu_a$, $\mu_s$, $p$.
+:::
+
+::: {.lh-q .fragment data-fragment-index="9"}
 **$|q\rangle$ source**
 
-What the particles emit: Geant4 steps, the Cherenkov cone, the spectrum, the time.
+Geant4 steps: the Cherenkov cone, the spectrum, the time.
+:::
 :::
 
-::: {.lh-g}
-**$G$ water**
-
-How light gets from any point, direction and time to any other.
-**Knows only the water.**
-:::
-
-::: {.lh-d}
-**$\langle d|$ OM**
-
-What the OM sees: position, orientation, area, efficiency, angular acceptance, time bins.
-:::
-
-:::
-
-::::: {.lh-two .fragment}
-
-:::: {.lh-way .lh-way-mc}
-**Photon by photon**
-
-$$
-\langle d\,|\,\bigl(G\,|q\rangle\bigr)
-$$
-
-Follow the light of every source through the water, in every event.
-::::
-
-:::: {.lh-way .lh-way-lh}
-**LightHit**
-
-$$
-\bigl(\langle d\,|\,G\bigr)\,|q\rangle
-$$
-
-Compute once what an OM can see, $\langle d|G$. In every event only project it onto the sources.
-::::
-
-:::::
-
-### Linear
-
-- The RTE is linear: an event is a sum of emitters $q_j$, the signal is a sum:
-
-$$
-Q_d=\sum_j\langle d\,|\,G\,|\,q_j\rangle .
-$$
-
-- $G$ does not know the event or the detector layout.
-
-[Compute $\langle d|G$ once for the water and the OM type, store it as tables, reuse it for every event.]{.takeaway}
-
-### In formulas
-
-The OM rate is a convolution of the source with a response kernel:
-
-$$
-R_d(t)=\int d^3y\,d\Omega_0\,d\tau\;
-\mathcal K_d(\mathbf x_d-\mathbf y,\hat{\mathbf s}_0,t-\tau)\,
-q(\mathbf y,\hat{\mathbf s}_0,\tau),
-$$
-
-$$
-\mathcal K_d=A_d\eta_d\int a_d(-\hat{\mathbf s}\cdot\hat{\mathbf o}_d)\,
-G(\mathbf r,\hat{\mathbf s},\hat{\mathbf s}_0,u)\,d\Omega .
-$$
-
-- $A_d$ area, $\eta_d$ efficiency, $a_d$ angular acceptance, $\hat{\mathbf o}_d$ OM axis.
-- $\mathcal K_d$ is $\langle d|G$: it is tabulated once and applied to any source $q$.
-
-### Reciprocity
-
-Source and OM can swap, with the directions reversed:
-
-::: {.lh-formula}
-$$
-\langle d\,|\,G\,|\,q\rangle=\langle\bar q\,|\,G\,|\,\bar d\,\rangle .
-$$
-:::
-
-- $\langle d|G$ is the light of a lamp placed in the OM that shines the way the OM receives.
-- So $\langle d|G$ can be drawn as a map: what the OM sees, from where and when.
-
-### What is recomputed
-
-| What changes | What is recomputed |
-|---|---|
-| the event | only the sum over its emitters |
-| positions of the OMs | only which table values are read |
-| OM orientation, area, efficiency | only the convolution with the OM |
-| the glass sphere of the OM | the tables |
-| time bins | only the time integration |
-| the water | the tables |
+[LightHit computes $\langle d|G$ once: what the OM sees.]{.lh-want .lh-want-long .fragment data-fragment-index="10"}
 
 ::::
 
@@ -332,230 +234,105 @@ $$
 
 ::::
 
-## Count the kinks {#orders}
+## LightHit solution {#tables}
 
 :::: {.panel-tabset}
 
-### Three orders
+### Four steps
 
-:::: {.columns}
+::: {.lh-steps}
 
-::::: {.column width="52%"}
+::: {.lh-step}
+[1. RTE]{.lh-stepl}<br>[derivatives, an integral]{.lh-stepn}
 
-![](media/paths.svg){width="100%" fig-alt="Direct, once scattered and many times scattered paths from a source to an OM"}
+$$
+\frac{1}{v_g}\frac{\partial I}{\partial t}+\hat{\mathbf s}\cdot\nabla I+\mu_t I=\mu_s\!\int p\,I\,d\Omega'+q
+$$
+:::
 
-:::::
+::: {.lh-step .fragment data-fragment-index="1"}
+[2. One wave]{.lh-stepl}<br>[$e^{i(\mathbf k\cdot\mathbf x-\omega t)}$]{.lh-stepn}
 
-::::: {.column width="48%"}
+$$
+\Bigl({\color{#ffcc8a}{-\frac{i\omega}{v_g}}}+{\color{#ffcc8a}{ik\,\hat{\mathbf s}\cdot\hat{\mathbf k}}}+\mu_t\Bigr)\,\tilde I=\mu_s\!\int p\,\tilde I\,d\Omega'+\tilde q
+$$
+:::
+
+::: {.lh-step .fragment data-fragment-index="2"}
+[3. Harmonics]{.lh-stepl}<br>[$\tilde I=\sum_{\ell m} h_{\ell m}\,Y_{\ell m}(\hat{\mathbf s})$]{.lh-stepn}
+
+$$
+\mu_s\!\int p\,Y_{\ell m}\,d\Omega'={\color{#ffcc8a}{\mu_s\,g^\ell\,Y_{\ell m}}},\qquad
+\hat{\mathbf s}\cdot\hat{\mathbf k}\;Y_{\ell m}={\color{#7cc7ff}{a_{\ell m}\,Y_{\ell-1,m}+a_{\ell+1,m}\,Y_{\ell+1,m}}}
+$$
+:::
+
+::: {.lh-step .lh-step-last .fragment data-fragment-index="3"}
+[4. The equation]{.lh-stepl}<br>[one row for each $\ell$; $m$ stays $m$]{.lh-stepn}
+
+$$
+\Bigl(\mu_t-\frac{i\omega}{v_g}-{\color{#ffcc8a}{\mu_s g^\ell}}\Bigr)\,h_{\ell m}+ik\,\bigl({\color{#7cc7ff}{a_{\ell m}\,h_{\ell-1,m}+a_{\ell+1,m}\,h_{\ell+1,m}}}\bigr)=q_{\ell m}
+$$
+:::
+
+:::
+
+### The matrix
 
 ::: {.lh-formula}
 $$
-G=G_0+G_0SG_0+G_0SG_0S\,G
+\bigl(\,d_0\,I\;-\;\mu_s\,\Gamma\;+\;ik\,A\,\bigr)\,h=q,
+\qquad d_0=\mu_t-\frac{i\omega}{v_g}
 $$
 :::
 
-- $G_0$: straight flight; $S$: one scattering.
-- Order 0, 1 and $\ge2$: no kink, one kink, the rest.
+[$h=(h_{|m|m},h_{|m|+1,m},\dots)$: the light of one wave for one $m$; $q$: the source. Drawn: $m=0$.]{.lh-hq}
 
-:::::
+::: {.lh-mats}
+<div class="lh-matbox fragment" data-fragment-index="4">
+<div class="lh-matrow"><div class="lh-fac">$d_0$</div><div class="lh-mat lh-mat-d"><span>1</span><i></i><i></i><i></i><i></i><i></i><span>1</span><i></i><i></i><i></i><i></i><i></i><span>1</span><i></i><i></i><i></i><i></i><i></i><span>1</span><i></i><i></i><i></i><i></i><i></i><b>⋱</b></div></div>
+<p>loss and time:<br>one number for all $\ell$</p>
+</div>
+<div class="lh-op fragment" data-fragment-index="5">−</div>
+<div class="lh-matbox fragment" data-fragment-index="5">
+<div class="lh-matrow"><div class="lh-fac">$\mu_s$</div><div class="lh-mat lh-mat-s"><span>1</span><i></i><i></i><i></i><i></i><i></i><span style="opacity:.9">$g$</span><i></i><i></i><i></i><i></i><i></i><span style="opacity:.81">$g^2$</span><i></i><i></i><i></i><i></i><i></i><span style="opacity:.73">$g^3$</span><i></i><i></i><i></i><i></i><i></i><b>⋱</b></div></div>
+<p>scattering back in:<br>$\ell$ stays $\ell$, weight $g^\ell$</p>
+</div>
+<div class="lh-op fragment" data-fragment-index="6">+</div>
+<div class="lh-matbox fragment" data-fragment-index="6">
+<div class="lh-matrow"><div class="lh-fac">$ik$</div><div class="lh-mat lh-mat-a"><i></i><span>$a_1$</span><i></i><i></i><i></i><span>$a_1$</span><i></i><span>$a_2$</span><i></i><i></i><i></i><span>$a_2$</span><i></i><span>$a_3$</span><i></i><i></i><i></i><span>$a_3$</span><i></i><span>$a_4$</span><i></i><i></i><i></i><span>$a_4$</span><b>⋱</b></div></div>
+<p>flight:<br>$\ell$ talks only to $\ell\pm1$</p>
+</div>
+:::
 
-::::
+::: {.fragment data-fragment-index="7"}
+[One matrix per $m$, three diagonals, symmetric: one sweep solves it, for the source and the OM alike.]{.takeaway}
+:::
 
-### At 30 m
+### $g^\ell$ and the tail
 
 :::: {.columns}
 
-::::: {.column width="62%"}
+::::: {.column width="50%"}
 
-![](media/flash.svg){width="100%" fig-alt="Expected pe per 5 ns bin from an isotropic flash at 30 m, split into orders 0, 1 and at least 2"}
-
-:::::
-
-::::: {.column width="38%"}
-
-- Isotropic flash, BaikalWater 450 nm, OM 30 m away.
-- Charge: 13.30, 7.42 and 2.64 pe.
-- Shares: 57 %, 32 %, 11 %.
-- Orders 0 and 1 are sharp, computed in physical time.
-- $\ge2$ from the tables: resolved to about 5 ns, so 14 % of it falls into the bin before the direct light.
+![](media/scattering-tail.svg){width="100%" fig-alt="Henyey-Greenstein factors g to the power l for g = 0.9 up to l = 156; scattering kept up to L = 96, where g^96 = 4e-5; above L only flight, solved exactly"}
 
 :::::
 
-::::
+::::: {.column width="50%"}
 
-### Why split
+::: {.lh-tailbox}
+<div class="lh-tailmat"><i class="lh-tl-h"></i><i class="lh-tl-h">0</i><i class="lh-tl-h">1</i><i class="lh-tl-h">⋯</i><i class="lh-tl-h">$L$</i><i class="lh-tl-h">$L{+}1$</i><i class="lh-tl-h">$L{+}2$</i><i class="lh-tl-h">⋯</i><i class="lh-tl-h">0</i><span class="lh-tl-s">1</span><span class="lh-tl-a">$a$</span><i></i><i></i><span class="lh-tl-tail"></span><span class="lh-tl-tail"></span><span class="lh-tl-tail"></span><i class="lh-tl-h">1</i><span class="lh-tl-a">$a$</span><span class="lh-tl-s">$g$</span><span class="lh-tl-a">$a$</span><i></i><span class="lh-tl-tail"></span><span class="lh-tl-tail"></span><span class="lh-tl-tail"></span><i class="lh-tl-h">⋯</i><i></i><span class="lh-tl-a">$a$</span><span class="lh-tl-s">⋱</span><span class="lh-tl-a">$a$</span><span class="lh-tl-tail"></span><span class="lh-tl-tail"></span><span class="lh-tl-tail"></span><i class="lh-tl-h">$L$</i><i></i><i></i><span class="lh-tl-a">$a$</span><span class="lh-tl-s lh-tl-corner">$g^L$</span><span class="lh-tl-x lh-tl-tail">$a$</span><span class="lh-tl-tail"></span><span class="lh-tl-tail"></span><i class="lh-tl-h">$L{+}1$</i><span class="lh-tl-tail"></span><span class="lh-tl-tail"></span><span class="lh-tl-tail"></span><span class="lh-tl-x lh-tl-tail">$a$</span><span class="lh-tl-f lh-tl-tail">0</span><span class="lh-tl-a lh-tl-tail">$a$</span><span class="lh-tl-tail"></span><i class="lh-tl-h">$L{+}2$</i><span class="lh-tl-tail"></span><span class="lh-tl-tail"></span><span class="lh-tl-tail"></span><span class="lh-tl-tail"></span><span class="lh-tl-a lh-tl-tail">$a$</span><span class="lh-tl-f lh-tl-tail">0</span><span class="lh-tl-a lh-tl-tail">⋱</span><i class="lh-tl-h">⋯</i><span class="lh-tl-tail"></span><span class="lh-tl-tail"></span><span class="lh-tl-tail"></span><span class="lh-tl-tail"></span><span class="lh-tl-tail"></span><span class="lh-tl-a lh-tl-tail">⋱</span><span class="lh-tl-f lh-tl-tail">⋱</span></div>
+<div class="lh-tailnote fragment" data-fragment-index="9"><span class="lh-tl-dash">dashed</span>: free flight, solved exactly<br><span class="lh-tl-pink">corner</span>: plus one number</div>
+:::
 
-| Order | Shape | How LightHit computes it |
-|---|---|---|
-| 0 | sharp in time and angle | exactly, on every Geant4 step |
-| 1 | still sharp | full scattering function, in physical time |
-| $\ge2$ | smooth | from the tables of $G$ |
-
-- Orders 0 and 1 carry the earliest light used by reconstruction.
-- A smooth part is where tables are accurate and cheap.
+:::::
 
 ::::
 
-## How the tables are made {#tables}
-
-:::: {.panel-tabset}
-
-### Idea
-
-- Water is the same everywhere: use waves $e^{i(\mathbf k\cdot\mathbf x-\omega t)}$
-  instead of points. The RTE becomes **algebra**.
-- Water has no preferred direction: expand directions in harmonics $\ell=0,1,2,\dots$
-- Scattering acts on each harmonic separately: factor $\mu_s g^\ell$ (Henyey–Greenstein).
-- Each harmonic talks only to $\ell\pm1$: a **chain**, solved exactly.
-
-::: {.lh-flow}
-<div>RTE<br><span>derivatives in space and time</span></div>
-<div class="lh-arrow">→</div>
-<div>algebra<br><span>for each wave $\mathbf k,\omega$</span></div>
-<div class="lh-arrow">→</div>
-<div>chain in $\ell$<br><span>solved exactly</span></div>
-<div class="lh-arrow">→</div>
-<div>tables<br><span>distance, angles, time</span></div>
-:::
-
-[One solution per water and wavelength, then back to space and time.]{.takeaway}
-
-### Symmetries
-
-- $G$ depends on 12 numbers: two positions, two directions, two times.
-- Shifts in space and time: $12\to8$. Rotations: $8\to5$.
-- Left: distance $r$, two angles to the line, one azimuth, delay $u$.
-- Reciprocity: source and OM enter the tables the same way.
-
-### The chain
-
-One wave $e^{i(\mathbf k\cdot\mathbf x-\omega t)}$, polar axis along $\mathbf k$,
-directions in harmonics $Y_{\ell m}(\hat{\mathbf s})$:
-
-$$
-(d_0-\mu_s g^\ell)\,h_{\ell m}
-+ik\bigl[a_{\ell m}\,h_{\ell-1,m}+a_{\ell+1,m}\,h_{\ell+1,m}\bigr]=q_{\ell m},
-$$
-
-$$
-d_0=\mu_t-\frac{i\omega}{v_g},\qquad a_{\ell m}=\sqrt{\frac{\ell^2-m^2}{4\ell^2-1}} .
-$$
-
-- $-i\omega/v_g$: time; $\mu_s g^\ell$: scattering, one number per $\ell$.
-- $ik\,a_{\ell m}$: flight; $\hat{\mathbf s}\cdot\hat{\mathbf k}$ links $\ell$ only to $\ell\pm1$.
-- Each $m$ is its own chain, $\ell\ge|m|$: tridiagonal, solved in one sweep.
-- The matrix is symmetric: one solve serves the source and the OM (reciprocity).
-
-### Orders in one wave
-
-::: {.lh-formula}
-$$
-G_0:\ \text{the chain with }\mu_s g^\ell\to0,\qquad S:\ \times\,\mu_s g^\ell
-$$
-$$
-\text{order }1=G_0\,S\,G_0,\qquad \text{order}\ge2=G\,S\,G_0\,S\,G_0
-$$
-:::
-
-- The series of kinks becomes three tridiagonal solves per wave.
-- Above degree $L$ the light only flies: that tail of the chain is summed exactly.
-- Isotropic flash: only $m=0$.
-
-### Back to the OM
-
-::: {.lh-flow}
-<div>source<br><span>harmonics $\ell,m$ of the emitter</span></div>
-<div class="lh-arrow">→</div>
-<div>chain<br><span>each $m$, each $k,\omega$</span></div>
-<div class="lh-arrow">→</div>
-<div>OM<br><span>acceptance: $\lambda\le3$</span></div>
-<div class="lh-arrow">→</div>
-<div>tables<br><span>$t_{\ell\lambda m}(r,\omega)$</span></div>
-:::
-
-- The OM acceptance is a cubic in the angle: only rows $\lambda\le3$ of each chain are kept.
-- $\int k^2\,j_J(kr)\,dk$ with spherical Bessel functions $j_J$ turns waves into distance $r$: tables on 220 radii, 3–300 m.
-- An event: sum over its emitters, then the inverse Fourier sum in $\omega$ gives the 5 ns bins.
-
-### Back to time
-
-- 65 frequencies up to 1.2 rad/ns, interpolated onto 321 for the readout.
-- The inverse Fourier sum gives every 5 ns bin from $-60$ to $740$ ns.
-- Nothing is clipped or renormalised.
-
-### Once per water
-
-- The tables depend on the water coefficients, $g$ and the OM response.
-- They do not depend on the detector layout or the event.
-- One table set serves all of Baikal-GVD.
-
-::::
-
-## One event, step by step {#event-flow}
-
-::: {.lh-flow}
-<div>Geant4<br><span>charged steps, or only their light</span></div>
-<div class="lh-arrow">→</div>
-<div>emitters<br><span>showers, the muon, its secondaries</span></div>
-<div class="lh-arrow">→</div>
-<div>three orders<br><span>0, 1, $\ge2$</span></div>
-<div class="lh-arrow">→</div>
-<div>each OM<br><span>pe in every 5 ns bin</span></div>
-:::
-
-| Emitter | 0: direct | 1: one scattering | $\ge2$ |
-|---|---|---|---|
-| shower | every step | every step, physical time | the tables, along the axis |
-| muon | every step | pieces of the track, precomputed | pieces of the track, precomputed |
-| muon secondaries | every step | 100 m pieces along the muon | the tables |
-
-- All parts are summed on one clock per OM.
-
-## Real sources: showers and muons {#sources}
-
-:::: {.panel-tabset}
-
-### Showers
-
-- Geant4 100 GeV electron: the light comes from a thin line.
-- Across the axis: 6–7 cm rms. Along the axis: 1.2–1.4 m rms.
-- Orders 0 and 1: every Geant4 step.
-- Order $\ge2$: the shower as a source along its axis.
-
-### Muons
-
-- Secondaries emit a large part of the light:
-  52 % (300 GeV), 51 % (1 TeV), 80 % (3 TeV).
-- For the 1 TeV muon, 94 % of the light comes from tracks shorter than 1 m.
-- The primary muon: a polyline of straight pieces.
-- Secondaries: grouped into packets by their ancestry; for order 1 the small ones
-  are joined into 100 m pieces along the muon.
-
-### Events
-
-| Event | Sources |
-|---|---|
-| e, γ, hadron; $\nu_e$ CC, NC at any energy | one shower |
-| muon | the muon with its secondaries |
-| $\nu_\mu$ CC at any energy | the muon + the hadronic shower at the vertex |
-| muon bundle | each muon + showers grouped by vertex |
-| calibration laser | isotropic flash |
-
-- All sources are summed on one clock per OM.
-
-### Events in 3D
-
-<iframe data-src="media/events-viewer.html" class="lh-viewer lh-viewer-tab" loading="lazy" allowfullscreen
-  title="LightHit event viewer: Geant4 events of 1 TeV"></iframe>
-
-[Geant4 events: e, π⁺, μ of 1 TeV and $\nu_\mu$ CC 1 TeV (μ 800 GeV, π⁺ 150 GeV, p 50 GeV); every OM of Baikal-GVD clusters 1–5, every 5 ns bin. [Open the viewer](media/events-viewer.html){target="_blank"}]{.lh-viewer-note}
-
-### $\nu_\tau$ CC 200 TeV
-
-<iframe data-src="media/nutau-viewer.html" class="lh-viewer lh-viewer-tab" loading="lazy" allowfullscreen
-  title="LightHit event viewer: nu_tau CC 200 TeV"></iframe>
-
-[$\nu_\tau$ CC, $E_\nu$ = 200 TeV, $y$ = 0.24: generated by nupropagator, the hadronic vertex hadronized by Pythia 8; the τ of 151 TeV decays in Pythia 8 after 27.3 m. 39 million Geant4 steps go straight to LightHit, none stored. 16 threads: Geant4 170 s, LightHit 35 min. [Open the viewer](media/nutau-viewer.html){target="_blank"}]{.lh-viewer-note}
+- Scattering $\mu_s g^\ell$ kept up to $L=96$; above $L$ the light only flies.
+- [Flight never stops: $\ell$ links to $\ell+1$. **Cutting is wrong:** cut after $\ell=1$, the light front slows to $v_g/\sqrt3$.]{.fragment data-fragment-index="8"}
+- [The free tail is solved exactly: **one number** on the last diagonal.]{.fragment data-fragment-index="9"}
 
 ::::
 
@@ -654,30 +431,6 @@ Share of the light emitted by the particle itself, %; MC: one run with its error
   title="Who emits the light: Geant4 events in 3D"></iframe>
 
 [One Geant4 event per particle and energy. Points: where the light is emitted, coloured by who emits it. OMs: photoelectrons of one photon-MC run from the ticked particles. [Open the viewer](media/light-origin-viewer.html){target="_blank"}]{.lh-viewer-note}
-
-## Colour matters {#wavelength}
-
-:::: {.columns}
-
-::::: {.column width="58%"}
-
-![](media/wavelength.svg){width="100%" fig-alt="Error of the attenuated Cherenkov light versus distance for 9, 17, 32 and 48 wavelength nodes"}
-
-:::::
-
-::::: {.column width="42%"}
-
-- Cherenkov light: 350–600 nm; the water differs strongly across it.
-- Baikal is most transparent near 490 nm:
-  $\mu_a=0.042$ m$^{-1}$ at 495.6 nm.
-- 9 wavelength nodes missed that window: $-29$ % at 120 m.
-- 32 nodes: below 1 % up to 200 m.
-
-[Found by the comparison with photon MC.]{.takeaway}
-
-:::::
-
-::::
 
 ## Does it agree with photon MC? {#accuracy}
 
@@ -782,13 +535,6 @@ One CPU thread, as for showers; LightHit: the mean of 4 runs (2 at 10 TeV):
 - LightHit is not extrapolated: measured up to 100 TeV.
 - 16 threads: LightHit 53 s at 10 TeV, 3 min at 100 TeV.
 
-### Laser
-
-<iframe data-src="media/laser-viewer.html" class="lh-viewer lh-viewer-tab" loading="lazy" allowfullscreen
-  title="LightHit event viewer: calibration laser flash at 532 nm"></iframe>
-
-[Calibration flash, $10^{15}$ photons at 532 nm, clusters 1–5. With ready tables: 0.3 s per flash on one thread. [Open the viewer](media/laser-viewer.html){target="_blank"}]{.lh-viewer-note}
-
 ::::
 
 ## Using it {#usage}
@@ -830,41 +576,308 @@ ntsim.bgvd.BGVDElectronics() << 'daq',
 
 ::::
 
-## Beyond neutrino telescopes {#beyond}
-
-::: {.nh-box tone="success"}
-**Calibration lasers.** One table per wavelength, every OM at once.
-:::
-
-::: {.nh-box}
-**Other water and ice detectors.** A homogeneous medium with new coefficients:
-new tables, the same code.
-:::
-
-::: {.nh-box tone="warning"}
-**Media with a boundary.** A half-space with Fresnel refraction at its surface:
-light in biological tissue, time-resolved. Checked against an independent MC
-on synthetic media; not yet against tissue data.
-:::
-
-::: {.nh-box tone="muted"}
-**Teaching.** The course "Light propagation in media" (in Russian): lectures
-and exercises built on LightHit.
-:::
-
 ## Summary {#summary}
 
-- $Q_d=\langle d\,|\,G\,|\,q\rangle$: what particles emit, what water does, what the OM sees.
-- Showers and muon secondaries: orders 0 and 1 directly in physical time; order $\ge2$ from RTE tables computed once.
-- Agrees with photon MC from 10 GeV to 10 TeV: total charge within 3 % or 2σ.
-- Showers: ×22 at 100 GeV, ×71 at 1 TeV, ≈×190 at 10 TeV against one MC run.
-- Expectation instead of a random sample.
-
-**Next:** the pulse shape certified at 3 %; the light of a 1 TeV shower in under a minute;
-events of 200 TeV on machines with 16–32 GB; the calibration laser against Baikal data.
-
-::: {.lh-links}
-- Code: [github.com/NeutrinoHit/LightHit](https://github.com/NeutrinoHit/LightHit) ·
-  [pypi.org/project/lighthit](https://pypi.org/project/lighthit/)
-- Course: [neutrinohit.github.io/rte_lectures](https://neutrinohit.github.io/rte_lectures/)
+::: {.lh-big}
+- **LightHit**
+  - Any light source: laser, $e^\pm$, $\mu^\pm$, $\pi$, …
+  - Fast: ≈×290 for a 100 TeV shower, one CPU thread.
+  - Accurate: agrees with photon MC within 3 % or 2σ, 10 GeV to 10 TeV.
+  - Flexible: standalone in Python, in NTSim, with Geant4 through lighthit-g4.
+- **Maintenance**
+  - Code: [github.com/NeutrinoHit/LightHit](https://github.com/NeutrinoHit/LightHit)
+  - PyPI: [pypi.org/project/lighthit](https://pypi.org/project/lighthit/)
+  - Course: [neutrinohit.github.io/rte_lectures](https://neutrinohit.github.io/rte_lectures/)
 :::
+
+# Appendix {#appendix}
+
+## The method in one line: details {#one-line}
+
+:::: {.panel-tabset}
+
+### Order of the product
+
+::::: {.lh-two}
+
+:::: {.lh-way .lh-way-mc}
+**Photon by photon**
+
+$$
+\langle d\,|\,\bigl(G\,|q\rangle\bigr)
+$$
+
+Follow the light of every source through the water, in every event.
+::::
+
+:::: {.lh-way .lh-way-lh}
+**LightHit**
+
+$$
+\bigl(\langle d\,|\,G\bigr)\,|q\rangle
+$$
+
+Compute once what an OM can see, $\langle d|G$. In every event only project it onto the sources.
+::::
+
+:::::
+
+### Linear
+
+- The RTE is linear: an event is a sum of emitters $q_j$, the signal is a sum:
+
+$$
+Q_d=\sum_j\langle d\,|\,G\,|\,q_j\rangle .
+$$
+
+- $G$ does not know the event or the detector layout.
+
+[Compute $\langle d|G$ once for the water and the OM type, store it as tables, reuse it for every event.]{.takeaway}
+
+### In formulas
+
+The OM rate is a convolution of the source with a response kernel:
+
+$$
+R_d(t)=\int d^3y\,d\Omega_0\,d\tau\;
+\mathcal K_d(\mathbf x_d-\mathbf y,\hat{\mathbf s}_0,t-\tau)\,
+q(\mathbf y,\hat{\mathbf s}_0,\tau),
+$$
+
+$$
+\mathcal K_d=A_d\eta_d\int a_d(-\hat{\mathbf s}\cdot\hat{\mathbf o}_d)\,
+G(\mathbf r,\hat{\mathbf s},\hat{\mathbf s}_0,u)\,d\Omega .
+$$
+
+- $A_d$ area, $\eta_d$ efficiency, $a_d$ angular acceptance, $\hat{\mathbf o}_d$ OM axis.
+- $\mathcal K_d$ is $\langle d|G$: it is tabulated once and applied to any source $q$.
+
+### Reciprocity
+
+Source and OM can swap, with the directions reversed:
+
+::: {.lh-formula}
+$$
+\langle d\,|\,G\,|\,q\rangle=\langle\bar q\,|\,G\,|\,\bar d\,\rangle .
+$$
+:::
+
+- $\langle d|G$ is the light of a lamp placed in the OM that shines the way the OM receives.
+- So $\langle d|G$ can be drawn as a map: what the OM sees, from where and when.
+
+### What is recomputed
+
+| What changes | What is recomputed |
+|---|---|
+| the event | only the sum over its emitters |
+| positions of the OMs | only which table values are read |
+| OM orientation, area, efficiency | only the convolution with the OM |
+| the glass sphere of the OM | the tables |
+| time bins | only the time integration |
+| the water | the tables |
+
+::::
+
+## Count the kinks {#orders}
+
+:::: {.panel-tabset}
+
+### Three orders
+
+:::: {.columns}
+
+::::: {.column width="52%"}
+
+![](media/paths.svg){width="100%" fig-alt="Direct, once scattered and many times scattered paths from a source to an OM"}
+
+:::::
+
+::::: {.column width="48%"}
+
+::: {.lh-formula}
+$$
+G=G_0+G_0SG_0+G_0SG_0S\,G
+$$
+:::
+
+- $G_0$: straight flight; $S$: one scattering.
+- Order 0, 1 and $\ge2$: no kink, one kink, the rest.
+
+:::::
+
+::::
+
+### At 30 m
+
+:::: {.columns}
+
+::::: {.column width="62%"}
+
+![](media/flash.svg){width="100%" fig-alt="Expected pe per 5 ns bin from an isotropic flash at 30 m, split into orders 0, 1 and at least 2"}
+
+:::::
+
+::::: {.column width="38%"}
+
+- Isotropic flash, BaikalWater 450 nm, OM 30 m away.
+- Charge: 13.30, 7.42 and 2.64 pe.
+- Shares: 57 %, 32 %, 11 %.
+- Orders 0 and 1 are sharp, computed in physical time.
+- $\ge2$ from the tables: resolved to about 5 ns, so 14 % of it falls into the bin before the direct light.
+
+:::::
+
+::::
+
+### Why split
+
+| Order | Shape | How LightHit computes it |
+|---|---|---|
+| 0 | sharp in time and angle | exactly, on every Geant4 step |
+| 1 | still sharp | full scattering function, in physical time |
+| $\ge2$ | smooth | from the tables of $G$ |
+
+- Orders 0 and 1 carry the earliest light used by reconstruction.
+- A smooth part is where tables are accurate and cheap.
+
+::::
+
+## LightHit solution: details {#tables-details}
+
+:::: {.panel-tabset}
+
+### Symmetries
+
+- $G$ depends on 12 numbers: two positions, two directions, two times.
+- Shifts in space and time: $12\to8$. Rotations: $8\to5$.
+- Left: distance $r$, two angles to the line, one azimuth, delay $u$.
+- Reciprocity: source and OM enter the tables the same way.
+
+### Orders in one wave
+
+::: {.lh-formula}
+$$
+G_0:\ \text{the matrix without }\mu_s\Gamma,\qquad S=\mu_s\Gamma:\ \times\,\mu_s g^\ell
+$$
+$$
+\text{order }1=G_0\,S\,G_0,\qquad \text{order}\ge2=G\,S\,G_0\,S\,G_0
+$$
+:::
+
+- The series of kinks becomes three tridiagonal solves per wave.
+- Directions around $\mathbf k$: one such matrix for each azimuthal index $m$; isotropic flash: only $m=0$.
+
+### Back to the OM
+
+::: {.lh-flow}
+<div>source<br><span>harmonics $\ell,m$ of the emitter</span></div>
+<div class="lh-arrow">→</div>
+<div>chain<br><span>each $m$, each $k,\omega$</span></div>
+<div class="lh-arrow">→</div>
+<div>OM<br><span>acceptance: $\lambda\le3$</span></div>
+<div class="lh-arrow">→</div>
+<div>tables<br><span>$t_{\ell\lambda m}(r,\omega)$</span></div>
+:::
+
+- The OM acceptance is a cubic in the angle: only rows $\lambda\le3$ of each chain are kept.
+- $\int k^2\,j_J(kr)\,dk$ with spherical Bessel functions $j_J$ turns waves into distance $r$: tables on 220 radii, 3–300 m.
+- An event: sum over its emitters, then the inverse Fourier sum in $\omega$ gives the 5 ns bins.
+
+### Back to time
+
+- 65 frequencies up to 1.2 rad/ns, interpolated onto 321 for the readout.
+- The inverse Fourier sum gives every 5 ns bin from $-60$ to $740$ ns.
+- Nothing is clipped or renormalised.
+
+### Once per water
+
+- The tables depend on the water coefficients, $g$ and the OM response.
+- They do not depend on the detector layout or the event.
+- One table set serves all of Baikal-GVD.
+
+::::
+
+## One event, step by step {#event-flow}
+
+::: {.lh-flow}
+<div>Geant4<br><span>charged steps, or only their light</span></div>
+<div class="lh-arrow">→</div>
+<div>emitters<br><span>showers, the muon, its secondaries</span></div>
+<div class="lh-arrow">→</div>
+<div>three orders<br><span>0, 1, $\ge2$</span></div>
+<div class="lh-arrow">→</div>
+<div>each OM<br><span>pe in every 5 ns bin</span></div>
+:::
+
+| Emitter | 0: direct | 1: one scattering | $\ge2$ |
+|---|---|---|---|
+| shower | every step | every step, physical time | the tables, along the axis |
+| muon | every step | pieces of the track, precomputed | pieces of the track, precomputed |
+| muon secondaries | every step | 100 m pieces along the muon | the tables |
+
+- All parts are summed on one clock per OM.
+
+## Real sources: showers and muons {#sources}
+
+:::: {.panel-tabset}
+
+### Showers
+
+- Geant4 100 GeV electron: the light comes from a thin line.
+- Across the axis: 6–7 cm rms. Along the axis: 1.2–1.4 m rms.
+- Orders 0 and 1: every Geant4 step.
+- Order $\ge2$: the shower as a source along its axis.
+
+### Muons
+
+- Secondaries emit a large part of the light:
+  52 % (300 GeV), 51 % (1 TeV), 80 % (3 TeV).
+- For the 1 TeV muon, 94 % of the light comes from tracks shorter than 1 m.
+- The primary muon: a polyline of straight pieces.
+- Secondaries: grouped into packets by their ancestry; for order 1 the small ones
+  are joined into 100 m pieces along the muon.
+
+### Events
+
+| Event | Sources |
+|---|---|
+| e, γ, hadron; $\nu_e$ CC, NC at any energy | one shower |
+| muon | the muon with its secondaries |
+| $\nu_\mu$ CC at any energy | the muon + the hadronic shower at the vertex |
+| muon bundle | each muon + showers grouped by vertex |
+| calibration laser | isotropic flash |
+
+- All sources are summed on one clock per OM.
+
+### $\nu_\tau$ CC 200 TeV
+
+<iframe data-src="media/nutau-viewer.html" class="lh-viewer lh-viewer-tab" loading="lazy" allowfullscreen
+  title="LightHit event viewer: nu_tau CC 200 TeV"></iframe>
+
+[$\nu_\tau$ CC, $E_\nu$ = 200 TeV, $y$ = 0.24: generated by nupropagator, the hadronic vertex hadronized by Pythia 8; the τ of 151 TeV decays in Pythia 8 after 27.3 m. 39 million Geant4 steps go straight to LightHit, none stored. 16 threads: Geant4 170 s, LightHit 35 min. [Open the viewer](media/nutau-viewer.html){target="_blank"}]{.lh-viewer-note}
+
+::::
+
+## Colour matters {#wavelength}
+
+:::: {.columns}
+
+::::: {.column width="58%"}
+
+![](media/wavelength.svg){width="100%" fig-alt="Error of the attenuated Cherenkov light versus distance for 9, 17, 32 and 48 wavelength nodes"}
+
+:::::
+
+::::: {.column width="42%"}
+
+- Cherenkov light: 350–600 nm; the water differs strongly across it.
+- Baikal is most transparent near 490 nm:
+  $\mu_a=0.042$ m$^{-1}$ at 495.6 nm.
+- 9 wavelength nodes missed that window: $-29$ % at 120 m.
+- 32 nodes: below 1 % up to 200 m.
+
+[Found by the comparison with photon MC.]{.takeaway}
+
+:::::
+
+::::

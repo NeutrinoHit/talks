@@ -33,6 +33,7 @@ from pathlib import Path
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
+import matplotlib.ticker
 from matplotlib.patches import Circle, FancyArrowPatch
 import numpy as np
 
@@ -433,6 +434,63 @@ def om_sees_shells():
     print("om-sees shells: pe per photon per m^3 by order", np.round(total, 4))
 
 
+# --- scattering g^l and the free tail above L ----------------------------------
+def scattering_tail():
+    """Henyey-Greenstein eigenvalues g^l (g = 0.9) and the scattering degree
+    L = 96 of the LightHit r7 glass tables (kernel_settings.scattering_degree of
+    shower-data.json and muon-data.json; docs/build-receiver-bundle.md)."""
+    g, L, top = 0.9, 96, 156
+    ell = np.arange(top + 1)
+    fig, ax = plt.subplots(figsize=(10, 5.6))
+    ax.axvspan(L + 0.5, top + 0.9, color=BLUE, alpha=0.12, lw=0)
+    ax.bar(ell[:L + 1], g ** ell[:L + 1], width=0.72, color=GOLD)
+    ax.bar(ell[L + 1:], g ** ell[L + 1:], width=0.72, color=MUTED, alpha=0.35)
+    ax.axvline(L + 0.5, color=BLUE, lw=3)
+    ax.text(L / 2, 1.06, "scattering kept", ha="center", color=GOLD, fontsize=26,
+            fontweight="bold")
+    ax.text((L + top) / 2 + 1.5, 1.02, "only flight:\nsolved exactly", ha="center",
+            va="center", color=BLUE, fontsize=26, fontweight="bold")
+    mant, expo = f"{g ** L:.0e}".split("e")
+    ax.annotate(f"$g^{{{L}}}={mant}\\cdot10^{{{int(expo)}}}$", xy=(L, g ** L), xytext=(L - 52, 0.42),
+                fontsize=26, color=INK,
+                arrowprops=dict(arrowstyle="-|>", color=INK, lw=2, mutation_scale=22))
+    ax.text(L + 2, 0.62, f"L = {L}", ha="left", color=BLUE, fontsize=26,
+            fontweight="bold")
+    ax.set_xlim(-0.9, top + 0.9); ax.set_ylim(0, 1.18)
+    ax.set_xlabel("harmonic ℓ", fontsize=26)
+    ax.set_ylabel("$g^\\ell$,  g = 0.9", fontsize=26)
+    ax.tick_params(labelsize=22)
+    save(fig, "scattering-tail.svg")
+
+
+def mc_cost():
+    """One NTSim photon-MC run of an electron, one CPU thread (MC_E, MC_T):
+    ten times the energy, about ten times the time."""
+    fig, ax = plt.subplots(figsize=(8.6, 5.4))
+    x = np.arange(len(MC_E))
+    labels = ["109 s", "955 s", "2.5 h"]
+    ax.bar(x, MC_T, width=0.5, color=RED, alpha=0.85)
+    for xi, t, lab in zip(x, MC_T, labels):
+        ax.text(xi, t * 1.2, lab, ha="center", va="bottom", fontsize=30, fontweight="bold", color=INK)
+    for i in range(len(x) - 1):
+        r = MC_T[i + 1] / MC_T[i]
+        y0, y1 = MC_T[i] * 3.6, MC_T[i + 1] * 3.6
+        ax.annotate("", xy=(x[i + 1] - 0.12, y1), xytext=(x[i] + 0.12, y0),
+                    arrowprops=dict(arrowstyle="->", color=GOLD, lw=3,
+                                    connectionstyle="arc3,rad=-0.3"))
+        ax.text(x[i] + 0.38, np.sqrt(y0 * y1) * 2.6, f"×{r:.1f}", ha="center",
+                color=GOLD, fontsize=30, fontweight="bold")
+    ax.set_yscale("log"); ax.set_ylim(40, 4e5)
+    ax.yaxis.set_major_locator(matplotlib.ticker.NullLocator())
+    ax.yaxis.set_minor_locator(matplotlib.ticker.NullLocator())
+    ax.spines["left"].set_visible(False)
+    ax.set_xlim(-0.45, 2.45)
+    ax.set_xticks(x, ["10 GeV", "100 GeV", "1 TeV"], fontsize=28)
+    ax.tick_params(axis="x", length=0, pad=10)
+    ax.set_xlabel("electron energy: ×10 per step", fontsize=26, labelpad=12)
+    save(fig, "mc-cost.svg")
+
 if __name__ == "__main__":
     OUT.mkdir(exist_ok=True)
     speed(); agreement(); wavelength(); flash(); scales(); paths(); processes(); origins(); om_sees_shells()
+    scattering_tail(); mc_cost()
