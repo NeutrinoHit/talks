@@ -18,6 +18,8 @@ Inputs (data/):
                            spectrum for 9, 17, 32, 48 wavelength nodes against
                            a dense reference (same source)
   flash-30m.csv            written by compute_flash.py
+  scattered-distance.csv,  written by compute_scattered.py (flash at 5-200 m;
+  scattered-beam.csv       a beam, 30/60/100 m from the source)
 Timings (VM with Intel Xeon Gold 5218, one CPU thread per process, 2026-11-27):
 LightHit e1e6f2c (after 0.3.0a9) on the r7 glass tables (bundle 183fc71f), one
 call of ShowerTransport on the stored steps of the photon-MC matrix events,
@@ -166,6 +168,121 @@ def flash():
     ax.set_ylabel("expected pe per 5 ns")
     ax.legend(frameon=False, fontsize=20)
     save(fig, "flash.svg")
+
+
+# --- scattered light: a flash at all distances, a beam off its axis ------------
+def scattered_distance():
+    d = np.loadtxt(DATA / "scattered-distance.csv", delimiter=",", skiprows=1)
+    r, share = d[:, 0], 100 * d[:, 1:] / d[:, 1:].sum(axis=1, keepdims=True)
+    fig, ax = plt.subplots(figsize=(12, 6.4))
+    ax.stackplot(r, share.T, colors=[MUTED, BLUE, GOLD], alpha=0.9)
+    for x, y, txt in ((22, 30, "0: direct"), (75, 55, "1: once"), (150, 82, "≥2: many times")):
+        ax.text(x, y, txt, ha="center", va="center", color="#000000", fontsize=24, fontweight="bold")
+    ax.set_xlim(r[0], r[-1]); ax.set_ylim(0, 100)
+    ax.set_xlabel("distance from an isotropic flash, m")
+    ax.set_ylabel("share of the light, %")
+    save(fig, "scattered-distance.svg")
+
+
+def scattered_beam():
+    """Light through a sphere of radius R around a beam: the scalar fluence times the
+    area 2 pi R^2 sin(theta) d(theta) of the sphere. The whole sphere is normalised to
+    4 pi R^2 times the fluence of an isotropic flash at R (the beam averaged over its
+    direction), which also holds the order-1 light within 0.3 deg of the beam."""
+    d = np.loadtxt(DATA / "scattered-beam.csv", delimiter=",", skiprows=1)
+    flash = np.loadtxt(DATA / "scattered-distance.csv", delimiter=",", skiprows=1)
+    fig, ax = plt.subplots(figsize=(12, 6.4))
+    grid = np.geomspace(1, 90, 200)
+    for radius, c in ((30.0, GREEN), (60.0, BLUE), (100.0, GOLD)):
+        rows = d[(d[:, 0] == radius) & (d[:, 1] > 0)]
+        t = np.radians(rows[:, 1])
+        dens = np.clip(rows[:, 3] + rows[:, 4], 0, None) * 2 * np.pi * radius**2 * np.sin(t)
+        piece = 0.5 * (dens[1:] + dens[:-1]) * np.diff(t)          # trapezoids
+        beyond = np.r_[np.cumsum(piece[::-1])[::-1], 0.0]           # light beyond each node
+        total = 4 * np.pi * radius**2 * flash[flash[:, 0] == radius, 1:].sum()
+        tail = np.interp(np.radians(grid), t, beyond)
+        ax.plot(grid, 100 * tail / total, color=c, lw=4, label=f"{radius:.0f} m from the source")
+    ax.set_xscale("log"); ax.set_xlim(1, 90); ax.set_ylim(0, 80)
+    ax.xaxis.set_major_formatter(matplotlib.ticker.FuncFormatter(lambda v, _: f"{v:g}°"))
+    ax.set_xticks([1, 2, 5, 10, 20, 45, 90])
+    ax.set_xlabel("angle from the beam")
+    ax.set_ylabel("light farther from the beam, %")
+    ax.legend(frameon=False, fontsize=22)
+    save(fig, "scattered-beam.svg")
+
+
+def beam_sketch():
+    """How the angle from the beam is counted: a sphere of radius R around the source."""
+    from matplotlib.patches import Arc
+    fig, ax = plt.subplots(figsize=(7.2, 5.2))
+    ax.set_aspect("equal"); ax.axis("off")
+    th = np.radians(40)
+    ax.add_patch(Arc((0, 0), 2, 2, theta1=0, theta2=360, color=MUTED, lw=2, ls=(0, (4, 4))))
+    ax.add_patch(Arc((0, 0), 2, 2, theta1=40, theta2=320, color=BLUE, lw=7))
+    ax.annotate("", xy=(1.55, 0), xytext=(0, 0),
+                arrowprops=dict(arrowstyle="-|>", color=GOLD, lw=4, mutation_scale=30))
+    ax.text(1.42, 0.12, "beam", color=GOLD, fontsize=24, ha="center")
+    ax.plot([0, np.cos(th)], [0, np.sin(th)], color=INK, lw=2.5)
+    ax.text(0.40 * np.cos(th) - 0.06, 0.40 * np.sin(th) + 0.09, "$R$", fontsize=26, ha="center")
+    ax.add_patch(Arc((0, 0), 0.75, 0.75, theta1=0, theta2=40, color=INK, lw=2.5))
+    ax.text(0.47, 0.15, "θ", fontsize=28, ha="left", va="center")
+    ax.plot(0, 0, marker="*", ms=26, color=GOLD, zorder=5)
+    ax.text(-0.5, 1.12, "light farther than θ", color=BLUE, fontsize=24, ha="center")
+    ax.set_xlim(-1.25, 1.75); ax.set_ylim(-1.15, 1.35)
+    save(fig, "beam-sketch.svg")
+
+
+PHASE_INDEX_450 = 1.3413   # phase index of the r7 bundle's water at 450 nm (SpectralMedium.sample)
+EVENT_STYLE = (("laser", "laser, 532 nm", "#5a5a5a"), ("electron-1TeV", "e 1 TeV", GREEN),
+               ("pion-1TeV", "π⁺ 1 TeV", VIOLET), ("muon-1TeV-check", "μ 1 TeV", BLUE),
+               ("numu-cc", "νμ CC 1 TeV", RED))
+
+
+def _viewer_payload():
+    import json, re
+    page = (OUT / "events-viewer.html").read_text()
+    return json.loads(re.search(r'<script id="result" type="application/json">(.*?)</script>',
+                                page, re.S).group(1))
+
+
+def _direct_path(source, om):
+    """Length of the direct light path from a source of the viewer to each OM, m."""
+    p0 = np.asarray(source["position_m"], float)
+    v = om - p0
+    if source.get("shape") != "track":
+        return np.linalg.norm(v, axis=1)
+    u = np.asarray(source["direction"], float)
+    s = np.asarray(source["timing"]["s_m"], float)
+    along = v @ u
+    inside = (along > s.min()) & (along < s.max())
+    rho = np.linalg.norm(v - np.outer(along, u), axis=1)
+    sin_c = np.sqrt(1 - PHASE_INDEX_450**-2)
+    end = np.linalg.norm(v - np.outer(np.clip(along, s.min(), s.max()), u), axis=1)
+    return np.where(inside, rho / sin_c, end)            # the Cherenkov cone reaches the OM
+
+
+def scattered_events():
+    d = _viewer_payload()
+    om = np.asarray(d["detector"]["positions_m"], float)
+    events = {e["event_id"]: e for e in d["events"]}
+    fig, ax = plt.subplots(figsize=(12, 6.4))
+    for event_id, label, color in EVENT_STYLE:
+        e = events[event_id]
+        charge = np.asarray(e["charge_components"], float)
+        q = charge.sum(axis=1)
+        lit = q > 0.1
+        path = np.min([_direct_path(src, om) for src in e["sources"]], axis=0)
+        share = 100 * (charge[:, 1] + charge[:, 2]) / np.where(q > 0, q, 1)
+        size = 18 if event_id == "laser" else 50 + 70 * np.log10(1 + q[lit])
+        ax.scatter(path[lit], share[lit], s=size, color=color, label=label, edgecolors="none")
+    flash = np.loadtxt(DATA / "scattered-distance.csv", delimiter=",", skiprows=1)
+    ax.plot(flash[:, 0], 100 * flash[:, 2:].sum(axis=1) / flash[:, 1:].sum(axis=1),
+            color=GOLD, lw=4, label="flash, 450 nm")
+    ax.set_xlim(0, 300); ax.set_ylim(0, 100)
+    ax.set_xlabel("path of the direct light to the OM, m")
+    ax.set_ylabel("scattered light in the OM, %")
+    ax.legend(frameon=False, fontsize=19, loc="lower right", markerscale=1.3)
+    save(fig, "scattered-events.svg")
 
 
 # --- water length scales --------------------------------------------------------
@@ -493,4 +610,4 @@ def mc_cost():
 if __name__ == "__main__":
     OUT.mkdir(exist_ok=True)
     speed(); agreement(); wavelength(); flash(); scales(); paths(); processes(); origins(); om_sees_shells()
-    scattering_tail(); mc_cost()
+    scattering_tail(); mc_cost(); scattered_distance(); scattered_beam(); beam_sketch(); scattered_events()

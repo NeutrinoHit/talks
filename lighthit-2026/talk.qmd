@@ -60,6 +60,95 @@ Just **one random sample**.
 
 [Geant4 events of 1 TeV, laser flash of $10^{15}$ photons at 532 nm; Baikal-GVD clusters 1–5. One CPU thread: electron 1 TeV 2.1 min, laser 0.3 s. [Open the viewer](media/events-viewer.html){target="_blank"}]{.lh-viewer-note}
 
+## Scattered light: every order counts {#scattered}
+
+:::: {.panel-tabset}
+
+### Distance
+
+:::: {.columns}
+
+::::: {.column width="62%"}
+
+![](media/scattered-distance.svg){width="100%" fig-alt="Share of the light of an isotropic flash in BaikalWater at 450 nm that is direct, scattered once and scattered two or more times, from 5 to 200 m"}
+
+:::::
+
+::::: {.column width="38%"}
+
+- Isotropic flash, BaikalWater 450 nm.
+- Beyond 40 m: most of the light is scattered.
+- 60 m: $\ge2$ gives 30 %.
+- 100 m: $\ge2$ gives 53 %.
+
+:::::
+
+::::
+
+[One scattering only: 30 % of the light lost at 60 m, 53 % at 100 m.]{.takeaway}
+
+### Off the beam
+
+:::: {.columns}
+
+::::: {.column width="62%"}
+
+![](media/scattered-beam.svg){width="100%" fig-alt="Share of the light of a beam in BaikalWater at 450 nm that passes a sphere around the source farther than a given angle from the beam, at 30, 60 and 100 m"}
+
+:::::
+
+::::: {.column width="38%"}
+
+![](media/beam-sketch.svg){width="70%" fig-alt="A beam from a source, a sphere of radius R around it and the angle theta from the beam; the part of the sphere farther than theta is marked"}
+
+- A beam, BaikalWater 450 nm; the light through a sphere of radius $R$.
+- One scattering, HG $g=0.9$: median angle 10°; one in four above 20°.
+- 100 m: 31 % of the light is more than 10° off the beam.
+
+:::::
+
+::::
+
+[Off the beam, an OM sees only scattered light.]{.takeaway}
+
+### Events
+
+:::: {.columns}
+
+::::: {.column width="62%"}
+
+![](media/scattered-events.svg){width="100%" fig-alt="Share of scattered light in each OM above 0.1 pe against the path of the direct light, for four Geant4 events, the calibration laser and an isotropic flash"}
+
+:::::
+
+::::: {.column width="38%"}
+
+- One dot: one OM above 0.1 pe.
+- Path of the direct light:
+  - shower, laser: distance $r$ to the OM;
+  - muon: $\rho/\sin\theta_c$ along the Cherenkov cone; $\rho$: distance from the track, $\theta_c=41.8^\circ$.
+- All events lie on one curve.
+- $\nu_\mu$ CC: 93 % of its charge in 8 OMs within 20 m of the muon, so only 17.5 % scattered.
+
+:::::
+
+::::
+
+[The distance to the OM sets the share of scattered light.]{.takeaway}
+
+### Who computes them
+
+::: {.lh-big}
+- Photon MC and its tables: all orders, photon by photon (Photonics, 2007).
+- Semi-analytic arrival-time PDFs: direct light and one scattering (de Jong, van Campenhout, 2023).
+- LightHit: all orders from the RTE, without photon MC.
+:::
+
+[To our knowledge, LightHit is the first\
+to compute all orders without photon MC.]{.lh-want .fragment}
+
+::::
+
 ## The radiative transfer equation {#rte}
 
 :::: {.panel-tabset}
@@ -587,6 +676,7 @@ ntsim.bgvd.BGVDElectronics() << 'daq',
 - **LightHit**
   - Any light source: laser, $e^\pm$, $\mu^\pm$, $\pi$, …
   - Fast: ≈×290 for a 100 TeV shower, one CPU thread.
+  - All scattering orders: the first without photon MC, to our knowledge.
   - Accurate: agrees with photon MC within 3 % or 2σ, 10 GeV to 10 TeV.
   - Flexible: standalone in Python, in NTSim, with Geant4 through lighthit-g4.
 - **Maintenance**
