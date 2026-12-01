@@ -356,17 +356,19 @@ $$
 
 ### δ electrons, neutrons
 
-Share of the light emitted by the particle itself, %; MC: one run with its error.
+Share of all Cherenkov light of the event, %.
 
-| Event | δ electrons | MC | neutrons | MC |
-|---|---:|---:|---:|---:|
-| μ 100 GeV | 18.0 | 18.6 ± 4.4 | 0.00 | 0 |
-| μ 1 TeV | 15.7 | 15.3 ± 2.0 | 0.02 | 0 |
-| μ 10 TeV | 10.2 | 9.6 ± 0.9 | 0.06 | 0.01 |
-| $\nu_\mu$ CC 1 TeV | 14.9 | 13.3 ± 0.8 | 0.32 | 0.35 ± 0.14 |
+| Event | δ electrons | neutrons |
+|---|---:|---:|
+| μ 100 GeV | 18.0 | 0.00 |
+| μ 1 TeV | 15.7 | 0.02 |
+| μ 10 TeV | 10.2 | 0.06 |
+| $\nu_\mu$ CC 1 TeV | 14.9 | 0.32 |
 
-- δ electrons: electrons knocked out by ionisation.
+- δ electrons: electrons knocked out by ionisation; their own light, without their daughters.
 - Neutrons: everything a neutron creates by capture or by an interaction.
+
+[δ electrons: 10–18 % of the light. Neutrons: below 1 %.]{.takeaway}
 
 ::::
 
@@ -409,19 +411,22 @@ Share of the light emitted by the particle itself, %; MC: one run with its error
 
 ### δ electrons, neutrons
 
-Share of the light emitted by the particle itself, %; MC: one run with its error.
+Share of all Cherenkov light of the event, %.
 
-| Event | δ electrons | MC | neutrons | MC |
-|---|---:|---:|---:|---:|
-| e 10 GeV | 9.9 | 10.8 ± 4.1 | 0 | 0 |
-| e 1 TeV | 9.5 | 9.8 ± 0.4 | 0.02 | 0 |
-| e 10 TeV | 9.5 | 8.9 ± 0.4 | 0.01 | 0 |
-| π⁺ 10 GeV | 9.9 | 14.9 ± 5.7 | 0.59 | 0 |
-| π⁺ 100 GeV | 9.4 | 8.1 ± 1.3 | 0.32 | 0.68 ± 0.38 |
-| π⁺ 1 TeV | 9.3 | 9.9 ± 0.5 | 0.72 | 0.49 ± 0.12 |
-| $\nu_e$ CC 100 GeV | 9.2 | 14.0 ± 1.8 | 0.31 | 0.41 ± 0.22 |
+| Event | δ electrons | neutrons |
+|---|---:|---:|
+| e 10 GeV | 9.9 | 0 |
+| e 1 TeV | 9.5 | 0.02 |
+| e 10 TeV | 9.5 | 0.01 |
+| π⁺ 10 GeV | 9.9 | 0.59 |
+| π⁺ 100 GeV | 9.4 | 0.32 |
+| π⁺ 1 TeV | 9.3 | 0.72 |
+| $\nu_e$ CC 100 GeV | 9.2 | 0.31 |
 
+- δ electrons: their own light, without their daughters.
 - Neutron capture γ alone: at most 0.25 % of the light.
+
+[δ electrons: 9–10 % at every energy. Neutrons: below 1 %.]{.takeaway}
 
 ::::
 
