@@ -20,6 +20,19 @@ Inputs (data/):
   flash-30m.csv            written by compute_flash.py
   scattered-distance.csv,  written by compute_scattered.py (flash at 5-200 m;
   scattered-beam.csv       a beam, 30/60/100 m from the source)
+  baikal-energy.json       energy fitted with a direct-light-only model on the full
+                           LightHit charges of cluster 1 of Baikal-GVD (288 OMs; LightHit
+                           dd5ebe9, glass tables, 2026-12-01). Cascades: the Geant4
+                           100 GeV electron of LightHit experiments/inputs placed at 640
+                           points 0-250 m from the cluster axis with isotropic directions,
+                           charges scaled to E; hits above 1.5 pe, Nhit > 11
+                           (arXiv:2309.17070); k = sum of all orders / sum of order 0 over
+                           the hit OMs (Poisson maximum likelihood of a model E a_i);
+                           weights proportional to the volume. Tracks: the Geant4 10 TeV
+                           muon flying upward at 30 deg past the cluster at 7 impact
+                           distances, light per metre L_c + Y b(E) E with b(E) E the
+                           radiative loss of the PDG water table (muE_water_liquid, 2024),
+                           at least 4 OMs above 1.5 pe; eps = L_c / (Y b(E)).
 Timings (VM with Intel Xeon Gold 5218, one CPU thread per process, 2026-11-27):
 LightHit e1e6f2c (after 0.3.0a9) on the r7 glass tables (bundle 183fc71f), one
 call of ShowerTransport on the stored steps of the photon-MC matrix events,
@@ -607,7 +620,63 @@ def mc_cost():
     ax.set_xlabel("electron energy: ×10 per step", fontsize=26, labelpad=12)
     save(fig, "mc-cost.svg")
 
+# --- energy from a direct-light-only fit ---------------------------------------
+def _baikal_energy():
+    import json
+    return json.loads((DATA / "baikal-energy.json").read_text())
+
+
+def energy_cascades():
+    d = _baikal_energy()["cascades"]
+    rho = np.asarray(d["rho_m"], float)
+    fig, ax = plt.subplots(figsize=(12, 6.4))
+    ax.axvspan(0, 60, color="#1c2a33", zorder=0)
+    ax.text(30, 6.55, "inside the cluster", ha="center", color=MUTED, fontsize=21)
+    for key, label, color in (("k_10TeV", "10 TeV", GREEN), ("k_100TeV", "100 TeV", BLUE),
+                              ("k_1000TeV", "1 PeV", RED)):
+        k = np.array([np.nan if v is None else v for v in d[key]], float)
+        ax.scatter(rho, k, s=34, color=color, alpha=0.75, edgecolors="none", label=label)
+    ax.set_xlim(0, 200); ax.set_ylim(1, 7)
+    ax.set_xlabel("distance of the cascade from the cluster axis, m")
+    ax.set_ylabel(r"$k=E_\mathrm{fit}/E$")
+    ax.legend(frameon=False, fontsize=20, loc="upper left", bbox_to_anchor=(0.36, 1.0), markerscale=1.6)
+    save(fig, "energy-cascades.svg")
+
+
+def energy_cascades_E():
+    d = _baikal_energy()["cascade_k_vs_E"]
+    e, lo, med, hi = np.asarray(d["rows"], float).T
+    fig, ax = plt.subplots(figsize=(12, 6.4))
+    ax.fill_between(e / 1e3, lo, hi, color=BLUE, alpha=0.45, edgecolor="none", label="16–84 % of the cascades")
+    ax.plot(e / 1e3, med, color=BLUE, lw=4, label="median")
+    ax.set_xscale("log"); ax.set_xlim(1.5, 3000); ax.set_ylim(1, 6.5)
+    ax.set_xlabel("cascade energy, TeV"); ax.set_ylabel(r"$k=E_\mathrm{fit}/E$")
+    ax.legend(frameon=False, fontsize=20, loc="upper left")
+    save(fig, "energy-cascades-E.svg")
+
+
+def energy_tracks():
+    d = _baikal_energy()["tracks"]
+    colors = {1.36: GOLD, 3.94: BLUE, 5.9: GREEN, 8.86: VIOLET, 18.69: RED}
+    fig, ax = plt.subplots(figsize=(12, 6.4))
+    for t in sorted(d, key=lambda t: t["nearest_om_m"]):
+        color = colors.get(round(t["nearest_om_m"], 2), MUTED)
+        ax.plot(np.asarray(t["E_GeV"]) / 1e3, t["ratio"], color=color, lw=4,
+                label=f"{t['nearest_om_m']:.0f} m")
+    ax.set_xscale("log"); ax.set_xlim(0.3, 100); ax.set_ylim(1, 3.5)
+    ax.set_xlabel("muon energy at the cluster, TeV"); ax.set_ylabel(r"$E_\mathrm{fit}/E$")
+    ax.legend(frameon=False, fontsize=20, title="track to the nearest OM", title_fontsize=19,
+              loc="upper right", ncol=2)
+    save(fig, "energy-tracks.svg")
+
+
 if __name__ == "__main__":
+    import sys
     OUT.mkdir(exist_ok=True)
+    if len(sys.argv) > 1:
+        for name in sys.argv[1:]:
+            globals()[name]()
+        raise SystemExit
     speed(); agreement(); wavelength(); flash(); scales(); paths(); processes(); origins(); om_sees_shells()
     scattering_tail(); mc_cost(); scattered_distance(); scattered_beam(); beam_sketch(); scattered_events()
+    energy_cascades(); energy_cascades_E(); energy_tracks()
