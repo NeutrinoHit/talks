@@ -1,18 +1,26 @@
 #!/usr/bin/env python3
 """LightHit event viewers of the talk's Geant4 events and of the calibration laser.
 
-    LIGHTHIT_DATA=<bundle> python compute_event_viewers.py EXPERIMENTS OUTDIR [THREADS]
+    LIGHTHIT_DATA=<glass bundle> LIGHTHIT_SHOWER_DATA=<bundle>/tables/shower-data.json \
+    LIGHTHIT_MUON_DATA=<bundle>/tables/muon-data.json LIGHTHIT_LASER_TABLES=<532 nm glass table> \
+    python compute_event_viewers.py EXPERIMENTS OUTDIR [THREADS]
 
 EXPERIMENTS is LightHit's experiments directory (its harness and inputs: the
 stored Geant4 steps of experiments/regenerate_inputs.py). Every event goes
-through EventTransport with the defaults, on the 1440 OMs of clusters 1-5;
-the laser flash through the calibration laser route. One viewer per Geant4
+through EventTransport with the defaults (scattering degree 96, light counted
+at the first entry into the OM glass), on the 1440 OMs of clusters 1-5; the
+laser flash through the calibration laser route with its 532 nm glass table. The muons and showers
+are drawn from the primary particles of each event header (vertex, directions,
+energies), starting at the vertex at t = 0. One viewer per Geant4
 event and events-viewer.html with the four Geant4 events and the laser flash
 behind one selector.
 """
+import json
 import sys
 import time
 from pathlib import Path
+
+import numpy as np
 
 experiments, outdir = sys.argv[1], Path(sys.argv[2])
 threads = int(sys.argv[3]) if len(sys.argv) > 3 else None
@@ -35,16 +43,20 @@ kernel = context.kernel()
 route = EventTransport(kernel, threads=threads)
 payloads = []
 for name, label in EVENTS:
-    _, components = _components(inputs_dir() / f"{name}-steps.npz")
+    steps_file = inputs_dir() / f"{name}-steps.npz"
+    _, components = _components(steps_file)
+    with np.load(steps_file) as stored:   # event header: vertex and primary particles
+        header = json.loads(str(stored["metadata"]))
     began = time.perf_counter()
     response = route(components)
     payload = viewer_payload(response, source=components, event_id=name, label=label,
-                             detector_label=DETECTOR)
+                             detector_label=DETECTOR, header=header)
     payloads.append(payload)
     write_event_viewer(payload, outdir / f"{name}-viewer.html")
     print(name, round(time.perf_counter() - began, 1), "s", flush=True)
 flash = laser_flash()
-response = EventTransport(kernel, laser_kernel=context.laser_kernel(), threads=threads)(flash)
+response = EventTransport(kernel, laser_kernel=context.laser_kernel(),
+                           threads=threads)(flash)
 label = f"Calibration laser, {LASER['wavelength_nm']:.0f} nm, 1e15 photons"
 payloads.append(viewer_payload(response, source=flash, event_id="laser", label=label,
                                detector_label=DETECTOR))
