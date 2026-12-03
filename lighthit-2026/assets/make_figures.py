@@ -187,6 +187,8 @@ def flash():
 def scattered_distance():
     d = np.loadtxt(DATA / "scattered-distance.csv", delimiter=",", skiprows=1)
     r, share = d[:, 0], 100 * d[:, 1:] / d[:, 1:].sum(axis=1, keepdims=True)
+    # at the flash all the light is direct: the scattered share grows as 1 - exp(-mu_s r)
+    r, share = np.r_[0.0, r], np.vstack([[100.0, 0.0, 0.0], share])
     fig, ax = plt.subplots(figsize=(12, 6.4))
     ax.stackplot(r, share.T, colors=[MUTED, BLUE, GOLD], alpha=0.9)
     for x, y, txt in ((22, 30, "0: direct"), (75, 55, "1: once"), (150, 82, "≥2: many times")):

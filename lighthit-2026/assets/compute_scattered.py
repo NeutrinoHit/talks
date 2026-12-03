@@ -6,7 +6,7 @@ n_g = 1.3713237), the same water as compute_flash.py. One photon, a point
 receiver (fluence, 1/m^2), time-integrated (omega = 0), orders 0, 1 and >=2
 (>=2 is the full G minus orders 0 and 1, all higher orders summed).
 
-  data/scattered-distance.csv  isotropic flash, receiver at 5-200 m
+  data/scattered-distance.csv  isotropic flash, receiver at 0.5-200 m
   data/scattered-beam.csv      a beam along +z; receivers at 30, 60, 100 m and
                                angle theta from the beam (0.3-180 deg); order 0
                                is zero off the beam; the row theta = 0 holds
@@ -36,7 +36,7 @@ def solve(settings, points, direction):
 
 def main():
     OUT.mkdir(exist_ok=True)
-    radius = np.array([5, 10, 15, 20, 25, 30, 40, 50, 60, 70, 80, 90, 100, 120, 150, 200.0])
+    radius = np.array([0.5, 1, 2, 3, 5, 10, 15, 20, 25, 30, 40, 50, 60, 70, 80, 90, 100, 120, 150, 200.0])
     flash = solve(lh.SolverSettings(96, 0, 8.0, 0.04, 8),
                   np.c_[radius, 0 * radius, 0 * radius], None)
     np.savetxt(OUT / "scattered-distance.csv", np.c_[radius, flash], delimiter=",",
@@ -53,7 +53,7 @@ def main():
                header="radius_m,theta_deg,direct_through_sphere,order1,order_ge2")
     print("flash shares, %:")
     for r, c in zip(radius, flash):
-        print(f"  {r:5.0f} m", np.round(100 * c / c.sum(), 1))
+        print(f"  {r:5.1f} m", np.round(100 * c / c.sum(), 1))
 
 
 if __name__ == "__main__":

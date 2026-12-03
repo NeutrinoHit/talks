@@ -70,7 +70,7 @@ Just **one random sample**.
 
 ::::: {.column width="62%"}
 
-![](media/scattered-distance.svg){width="100%" fig-alt="Share of the light of an isotropic flash in BaikalWater at 450 nm that is direct, scattered once and scattered two or more times, from 5 to 200 m"}
+![](media/scattered-distance.svg){width="100%" fig-alt="Share of the light of an isotropic flash in BaikalWater at 450 nm that is direct, scattered once and scattered two or more times, from 0 to 200 m"}
 
 :::::
 
