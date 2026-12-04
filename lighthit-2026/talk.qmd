@@ -141,6 +141,7 @@ Just **one random sample**.
 ::: {.lh-big}
 - Photon MC and its tables: all orders, photon by photon (Photonics, 2007).
 - Semi-analytic arrival-time PDFs: direct light and one scattering (de Jong, van Campenhout, 2023).
+- Time-dependent RTE solved for all orders: exactly in 1D with linear scattering, as a series for anisotropic scattering (Allakhverdian, Naumov, 2023; 2024).
 - LightHit: all orders from the RTE, without photon MC.
 :::
 
